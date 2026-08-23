@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="360" viewBox="0 0 960 360" role="img" aria-labelledby="title desc">
+  <title id="title">WeatherFocus launcher icon family</title>
+  <desc id="desc">Three minimal launcher icon variants named Focus, Solar and Mono.</desc>
+  <rect width="960" height="360" rx="32" fill="#EDECE6"/>
+  <g transform="translate(80 50)">
+    <rect width="220" height="220" rx="52" fill="#11110F"/>
+    <circle cx="110" cy="110" r="68" fill="none" stroke="#F2F0E9" stroke-width="9" stroke-dasharray="330 98" transform="rotate(-38 110 110)"/>
+    <circle cx="110" cy="110" r="34" fill="none" stroke="#5B5A55" stroke-width="3" stroke-dasharray="5 8"/>
+    <circle cx="155" cy="62" r="11" fill="#E44C3B"/>
+    <text x="110" y="266" text-anchor="middle" font-family="monospace" font-size="17" fill="#20201D">FOCUS</text>
+  </g>
+  <g transform="translate(370 50)">
+    <rect width="220" height="220" rx="52" fill="#F1EFE7"/>
+    <circle cx="110" cy="110" r="67" fill="none" stroke="#1D1D1A" stroke-width="8" stroke-dasharray="300 120" transform="rotate(22 110 110)"/>
+    <circle cx="110" cy="110" r="31" fill="#F3B63E"/>
+    <circle cx="110" cy="110" r="44" fill="none" stroke="#AAA69A" stroke-width="2" stroke-dasharray="3 7"/>
+    <text x="110" y="266" text-anchor="middle" font-family="monospace" font-size="17" fill="#20201D">SOLAR</text>
+  </g>
+  <g transform="translate(660 50)">
+    <rect width="220" height="220" rx="52" fill="#11110F"/>
+    <circle cx="110" cy="110" r="68" fill="none" stroke="#F2F0E9" stroke-width="7"/>
+    <path d="M110 32V188M32 110H188" stroke="#F2F0E9" stroke-width="3" opacity=".42"/>
+    <circle cx="110" cy="110" r="12" fill="#F2F0E9"/>
+    <text x="110" y="266" text-anchor="middle" font-family="monospace" font-size="17" fill="#20201D">MONO</text>
+  </g>
+</svg>
