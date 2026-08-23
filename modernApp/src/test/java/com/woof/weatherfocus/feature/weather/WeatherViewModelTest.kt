@@ -1,6 +1,8 @@
 package com.woof.weatherfocus.feature.weather
 
 import com.woof.weatherfocus.core.model.WeatherSnapshot
+import com.woof.weatherfocus.core.model.FeaturedLocations
+import com.woof.weatherfocus.core.model.WeatherLocation
 import com.woof.weatherfocus.data.weather.PreviewWeatherRepository
 import com.woof.weatherfocus.data.weather.WeatherRepository
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +34,7 @@ class WeatherViewModelTest {
 
     @Test
     fun `initial load exposes content from repository`() = runTest(dispatcher) {
-        val expected = PreviewWeatherRepository().weatherForCurrentLocation()
+        val expected = PreviewWeatherRepository().weatherFor(FeaturedLocations.default)
         val viewModel = WeatherViewModel(repository = SuccessRepository(expected))
 
         advanceUntilIdle()
@@ -57,9 +59,9 @@ class WeatherViewModelTest {
 private class SuccessRepository(
     private val snapshot: WeatherSnapshot,
 ) : WeatherRepository {
-    override suspend fun weatherForCurrentLocation(): WeatherSnapshot = snapshot
+    override suspend fun weatherFor(location: WeatherLocation): WeatherSnapshot = snapshot
 }
 
 private data object FailingRepository : WeatherRepository {
-    override suspend fun weatherForCurrentLocation(): WeatherSnapshot = error("network unavailable")
+    override suspend fun weatherFor(location: WeatherLocation): WeatherSnapshot = error("network unavailable")
 }

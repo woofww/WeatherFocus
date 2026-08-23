@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
+  <title id="title">WeatherFocus theme concepts</title>
+  <desc id="desc">Focus Black, Paper Light and Atmosphere theme concepts with the WeatherFocus ring and temperature track.</desc>
+  <rect width="1200" height="720" rx="40" fill="#d8d5cc"/>
+  <text x="60" y="72" font-family="Arial, sans-serif" font-size="25" font-weight="700" fill="#191917" letter-spacing="4">WEATHERFOCUS / THEME STUDIES</text>
+
+  <g transform="translate(72 112)">
+    <rect width="300" height="540" rx="34" fill="#10100f"/>
+    <text x="28" y="50" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#f1f0ea" letter-spacing="3">FOCUS BLACK</text>
+    <text x="28" y="85" font-family="Arial, sans-serif" font-size="11" fill="#8e8d87">SHANGHAI · 23:33</text>
+    <text x="24" y="200" font-family="Arial, sans-serif" font-size="88" font-weight="300" fill="#f1f0ea">28°</text>
+    <circle cx="221" cy="170" r="55" fill="none" stroke="#383836" stroke-width="7"/>
+    <path d="M183 130 A55 55 0 0 1 266 151" fill="none" stroke="#f3b63e" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="183" cy="130" r="8" fill="#e44c3b"/>
+    <text x="28" y="235" font-family="Arial, sans-serif" font-size="14" fill="#f1f0ea" letter-spacing="2">CLEAR</text>
+    <text x="28" y="282" font-family="Arial, sans-serif" font-size="10" fill="#8e8d87" letter-spacing="2">TEMPERATURE TRACK</text>
+    <path d="M30 360 L82 338 L135 350 L188 310 L245 327 L272 290" fill="none" stroke="#777771" stroke-width="2"/>
+    <circle cx="30" cy="360" r="7" fill="#e44c3b"/><circle cx="82" cy="338" r="4" fill="#f1f0ea"/><circle cx="135" cy="350" r="4" fill="#f1f0ea"/><circle cx="188" cy="310" r="4" fill="#f1f0ea"/><circle cx="245" cy="327" r="4" fill="#f1f0ea"/><circle cx="272" cy="290" r="4" fill="#f1f0ea"/>
+    <text x="28" y="490" font-family="Arial, sans-serif" font-size="11" fill="#8e8d87">DEFAULT · QUIET · HIGH CONTRAST</text>
+  </g>
+
+  <g transform="translate(450 112)">
+    <rect width="300" height="540" rx="34" fill="#f2f0e9"/>
+    <text x="28" y="50" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#171715" letter-spacing="3">PAPER LIGHT</text>
+    <text x="28" y="85" font-family="Arial, sans-serif" font-size="11" fill="#66635d">SHANGHAI · 23:33</text>
+    <text x="24" y="200" font-family="Arial, sans-serif" font-size="88" font-weight="300" fill="#171715">28°</text>
+    <circle cx="221" cy="170" r="55" fill="none" stroke="#d7d3c8" stroke-width="7"/>
+    <path d="M183 130 A55 55 0 0 1 266 151" fill="none" stroke="#cc8a13" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="183" cy="130" r="8" fill="#d84435"/>
+    <text x="28" y="235" font-family="Arial, sans-serif" font-size="14" fill="#171715" letter-spacing="2">CLEAR</text>
+    <text x="28" y="282" font-family="Arial, sans-serif" font-size="10" fill="#66635d" letter-spacing="2">DAILY RANGE</text>
+    <g stroke-linecap="round">
+      <line x1="30" y1="320" x2="270" y2="320" stroke="#d0ccc0" stroke-width="5"/><line x1="88" y1="320" x2="215" y2="320" stroke="#cc8a13" stroke-width="7"/><circle cx="215" cy="320" r="6" fill="#d84435"/>
+      <line x1="30" y1="360" x2="270" y2="360" stroke="#d0ccc0" stroke-width="5"/><line x1="60" y1="360" x2="188" y2="360" stroke="#cc8a13" stroke-width="7"/><circle cx="188" cy="360" r="6" fill="#d84435"/>
+      <line x1="30" y1="400" x2="270" y2="400" stroke="#d0ccc0" stroke-width="5"/><line x1="108" y1="400" x2="250" y2="400" stroke="#cc8a13" stroke-width="7"/><circle cx="250" cy="400" r="6" fill="#d84435"/>
+    </g>
+    <text x="28" y="490" font-family="Arial, sans-serif" font-size="11" fill="#66635d">DAYLIGHT · WARM · READABLE</text>
+  </g>
+
+  <g transform="translate(828 112)">
+    <rect width="300" height="540" rx="34" fill="#111820"/>
+    <text x="28" y="50" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="#eaf1f4" letter-spacing="3">ATMOSPHERE</text>
+    <text x="28" y="85" font-family="Arial, sans-serif" font-size="11" fill="#9baab2">SHANGHAI · 23:33</text>
+    <text x="24" y="200" font-family="Arial, sans-serif" font-size="88" font-weight="300" fill="#eaf1f4">28°</text>
+    <circle cx="221" cy="170" r="55" fill="none" stroke="#31404a" stroke-width="7"/>
+    <path d="M183 130 A55 55 0 0 1 266 151" fill="none" stroke="#ffc65c" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="183" cy="130" r="8" fill="#ff6557"/>
+    <text x="28" y="235" font-family="Arial, sans-serif" font-size="14" fill="#eaf1f4" letter-spacing="2">RAIN LATER</text>
+    <text x="28" y="282" font-family="Arial, sans-serif" font-size="10" fill="#9baab2" letter-spacing="2">PRECIPITATION PULSE</text>
+    <g fill="#72c7e8">
+      <circle cx="45" cy="392" r="4" opacity=".35"/>
+      <circle cx="88" cy="392" r="5" opacity=".5"/><circle cx="88" cy="370" r="5" opacity=".45"/>
+      <circle cx="132" cy="392" r="6" opacity=".7"/><circle cx="132" cy="366" r="6" opacity=".65"/><circle cx="132" cy="340" r="6" opacity=".55"/>
+      <circle cx="178" cy="392" r="7"/><circle cx="178" cy="362" r="7" opacity=".9"/><circle cx="178" cy="332" r="7" opacity=".8"/><circle cx="178" cy="302" r="7" opacity=".65"/>
+      <circle cx="224" cy="392" r="5" opacity=".55"/><circle cx="224" cy="370" r="5" opacity=".45"/>
+      <circle cx="266" cy="392" r="4" opacity=".3"/>
+    </g>
+    <text x="28" y="490" font-family="Arial, sans-serif" font-size="11" fill="#9baab2">WEATHER-AWARE · CALM · DEEP</text>
+  </g>
+</svg>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WeatherFocus</string>
+    <string name="weather_loading">正在聚焦天气</string>
+    <string name="weather_error_title">天气暂时失焦</string>
+    <string name="weather_error_message">暂时无法获取天气，请稍后再试。</string>
+    <string name="action_retry">重新聚焦</string>
+    <string name="section_24h">24 小时</string>
+    <string name="section_7d">7 天</string>
+    <string name="section_today">今日</string>
+    <string name="metric_detail_hint">点按指标查看详情</string>
+    <string name="metric_detail_title">天气详情</string>
+    <string name="action_close">关闭</string>
+    <string name="city_picker_title">城市</string>
+    <string name="city_picker_hint">精选城市 · 下一步接入搜索</string>
+    <string name="details_title">天气焦点</string>
+    <string name="chart_temperature">温度轨迹</string>
+    <string name="chart_precipitation">降水脉冲</string>
+    <string name="chart_daily_range">每日温区</string>
+    <string name="theme_title">外观</string>
+    <string name="theme_focus">焦点</string>
+    <string name="theme_paper">纸张</string>
+    <string name="theme_atmosphere">氛围</string>
+    <string name="details_open_hint">点按温度查看详情</string>
+</resources>

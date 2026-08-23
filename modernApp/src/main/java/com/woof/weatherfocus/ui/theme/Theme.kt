@@ -7,6 +7,8 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -14,66 +16,76 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-val SkyBlue = Color(0xFF68A7D8)
-val HorizonBlue = Color(0xFF315C86)
-val NightInk = Color(0xFF10151E)
-val CloudWhite = Color(0xFFF6F8FB)
-val SunGold = Color(0xFFFFC85A)
-val RainBlue = Color(0xFF8CD6FF)
+val FocusBlack = Color(0xFF10100F)
+val WarmPaper = Color(0xFFF1F0EA)
+val SignalRed = Color(0xFFE44C3B)
+val SolarAmber = Color(0xFFF3B63E)
 
-private val LightColors = lightColorScheme(
-    primary = HorizonBlue,
-    onPrimary = Color.White,
-    secondary = SkyBlue,
-    background = CloudWhite,
-    surface = Color.White,
-    onBackground = NightInk,
-    onSurface = NightInk,
+@Immutable
+data class WeatherFocusColors(
+    val background: Color,
+    val surface: Color,
+    val primaryText: Color,
+    val secondaryText: Color,
+    val track: Color,
+    val focus: Color,
+    val energy: Color,
+    val precipitation: Color,
+    val warning: Color,
+    val isLight: Boolean,
 )
 
-private val DarkColors = darkColorScheme(
-    primary = RainBlue,
-    onPrimary = NightInk,
-    secondary = SkyBlue,
-    background = NightInk,
-    surface = Color(0xFF18212D),
-    onBackground = CloudWhite,
-    onSurface = CloudWhite,
+private val FocusPalette = WeatherFocusColors(
+    background = FocusBlack,
+    surface = Color(0xFF1B1B19),
+    primaryText = WarmPaper,
+    secondaryText = WarmPaper.copy(alpha = .56f),
+    track = WarmPaper.copy(alpha = .16f),
+    focus = SignalRed,
+    energy = SolarAmber,
+    precipitation = Color(0xFF78BBD6),
+    warning = Color(0xFFFF7A59),
+    isLight = false,
 )
+
+private val PaperPalette = WeatherFocusColors(
+    background = Color(0xFFF2F0E9),
+    surface = Color(0xFFE7E3D8),
+    primaryText = Color(0xFF171715),
+    secondaryText = Color(0xFF66635D),
+    track = Color(0xFF171715).copy(alpha = .14f),
+    focus = Color(0xFFD84435),
+    energy = Color(0xFFCC8A13),
+    precipitation = Color(0xFF287A9D),
+    warning = Color(0xFFB73525),
+    isLight = true,
+)
+
+private val AtmospherePalette = WeatherFocusColors(
+    background = Color(0xFF111820),
+    surface = Color(0xFF1A2530),
+    primaryText = Color(0xFFEAF1F4),
+    secondaryText = Color(0xFF9BAAB2),
+    track = Color(0xFFEAF1F4).copy(alpha = .15f),
+    focus = Color(0xFFFF6557),
+    energy = Color(0xFFFFC65C),
+    precipitation = Color(0xFF72C7E8),
+    warning = Color(0xFFFF806C),
+    isLight = false,
+)
+
+val LocalWeatherFocusColors = staticCompositionLocalOf { FocusPalette }
+object WeatherFocusThemeTokens {
+    val colors: WeatherFocusColors
+        @Composable get() = LocalWeatherFocusColors.current
+}
 
 private val WeatherTypography = Typography(
-    displayLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Light,
-        fontSize = 82.sp,
-        lineHeight = 86.sp,
-        letterSpacing = (-3).sp,
-    ),
-    headlineMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 24.sp,
-        lineHeight = 30.sp,
-    ),
-    titleMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp,
-        lineHeight = 22.sp,
-    ),
-    bodyLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-    ),
-    labelMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.Medium,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.4.sp,
-    ),
+    displayLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Light, fontSize = 82.sp, lineHeight = 86.sp, letterSpacing = (-3).sp),
+    headlineMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 30.sp),
+    titleMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 22.sp),
+    bodyLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 24.sp),
+    labelMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = .4.sp),
 )
 
 private val WeatherShapes = Shapes(
@@ -83,15 +95,39 @@ private val WeatherShapes = Shapes(
 )
 
 @Composable
-fun WeatherFocusTheme(
-    darkTheme: Boolean = true,
-    content: @Composable () -> Unit,
-) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
-        typography = WeatherTypography,
-        shapes = WeatherShapes,
-        content = content,
-    )
+fun WeatherFocusTheme(style: WeatherFocusThemeStyle = WeatherFocusThemeStyle.Focus, content: @Composable () -> Unit) {
+    val palette = when (style) {
+        WeatherFocusThemeStyle.Focus -> FocusPalette
+        WeatherFocusThemeStyle.Paper -> PaperPalette
+        WeatherFocusThemeStyle.Atmosphere -> AtmospherePalette
+    }
+    val materialColors = if (palette.isLight) {
+        lightColorScheme(
+            primary = palette.primaryText,
+            onPrimary = palette.background,
+            secondary = palette.focus,
+            background = palette.background,
+            surface = palette.surface,
+            onBackground = palette.primaryText,
+            onSurface = palette.primaryText,
+        )
+    } else {
+        darkColorScheme(
+            primary = palette.primaryText,
+            onPrimary = palette.background,
+            secondary = palette.focus,
+            background = palette.background,
+            surface = palette.surface,
+            onBackground = palette.primaryText,
+            onSurface = palette.primaryText,
+        )
+    }
+    androidx.compose.runtime.CompositionLocalProvider(LocalWeatherFocusColors provides palette) {
+        MaterialTheme(
+            colorScheme = materialColors,
+            shapes = WeatherShapes,
+            typography = WeatherTypography,
+            content = content,
+        )
+    }
 }
-

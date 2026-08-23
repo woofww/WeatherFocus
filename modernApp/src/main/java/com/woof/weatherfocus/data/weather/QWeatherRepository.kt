@@ -5,6 +5,7 @@ import com.woof.weatherfocus.core.model.HourlyForecast
 import com.woof.weatherfocus.core.model.WeatherCondition
 import com.woof.weatherfocus.core.model.WeatherMetric
 import com.woof.weatherfocus.core.model.WeatherSnapshot
+import com.woof.weatherfocus.core.model.WeatherLocation
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
@@ -20,20 +21,21 @@ import org.json.JSONObject
 class QWeatherRepository(
     apiHost: String,
     private val apiKey: String,
-    private val locationId: String = SHANGHAI_LOCATION_ID,
-    private val locationName: String = "上海",
 ) : WeatherRepository {
     private val baseUrl = "https://${apiHost.trim().removePrefix("https://").trimEnd('/')}"
+    private val isChinese = Locale.getDefault().language == Locale.CHINESE.language
+    private val language = if (isChinese) "zh-hans" else "en"
 
-    override suspend fun weatherForCurrentLocation(): WeatherSnapshot = coroutineScope {
-        val nowRequest = async { getJson("/v7/weather/now?location=$locationId") }
-        val hourlyRequest = async { getJson("/v7/weather/24h?location=$locationId") }
-        val dailyRequest = async { getJson("/v7/weather/7d?location=$locationId") }
+    override suspend fun weatherFor(location: WeatherLocation): WeatherSnapshot = coroutineScope {
+        val nowRequest = async { getJson("/v7/weather/now?location=${location.id}&lang=$language") }
+        val hourlyRequest = async { getJson("/v7/weather/24h?location=${location.id}&lang=$language") }
+        val dailyRequest = async { getJson("/v7/weather/7d?location=${location.id}&lang=$language") }
 
         mapSnapshot(
             nowResponse = nowRequest.await(),
             hourlyResponse = hourlyRequest.await(),
             dailyResponse = dailyRequest.await(),
+            location = location,
         )
     }
 
@@ -65,6 +67,7 @@ class QWeatherRepository(
         nowResponse: JSONObject,
         hourlyResponse: JSONObject,
         dailyResponse: JSONObject,
+        location: WeatherLocation,
     ): WeatherSnapshot {
         val now = nowResponse.getJSONObject("now")
         val dailyJson = dailyResponse.getJSONArray("daily")
@@ -76,7 +79,7 @@ class QWeatherRepository(
                 val item = hourlyJson.getJSONObject(index)
                 add(
                     HourlyForecast(
-                        time = if (index == 0) "现在" else formatHour(item.getString("fxTime")),
+                        time = if (index == 0) localized("现在", "Now") else formatHour(item.getString("fxTime")),
                         temperature = item.getString("temp").toInt(),
                         condition = conditionFromIcon(item.getString("icon")),
                         precipitation = item.optString("pop", "0").toIntOrNull() ?: 0,
@@ -101,20 +104,30 @@ class QWeatherRepository(
 
         val rainHint = hourly.firstOrNull { it.precipitation >= 40 }
         return WeatherSnapshot(
-            location = locationName,
-            updatedAt = "${formatHour(nowResponse.getString("updateTime"))} 更新",
+            location = location.displayName(),
+            updatedAt = localized(
+                "${formatHour(nowResponse.getString("updateTime"))} 更新",
+                "Updated ${formatHour(nowResponse.getString("updateTime"))}",
+            ),
             temperature = now.getString("temp").toInt(),
             feelsLike = now.getString("feelsLike").toInt(),
             condition = now.getString("text"),
             high = today.getString("tempMax").toInt(),
             low = today.getString("tempMin").toInt(),
-            summary = rainHint?.let { "${it.time} 降水概率约 ${it.precipitation}%，外出记得带伞。" }
-                ?: "今天 ${today.getString("textDay")}，${today.getString("windDirDay")} ${today.getString("windScaleDay")} 级。",
+            summary = rainHint?.let {
+                localized(
+                    "${it.time} 降水概率约 ${it.precipitation}%，外出记得带伞。",
+                    "Around ${it.time}, rain probability reaches ${it.precipitation}%.",
+                )
+            } ?: localized(
+                "今天 ${today.getString("textDay")}，${today.getString("windDirDay")} ${today.getString("windScaleDay")} 级。",
+                "${today.getString("textDay")} today, ${today.getString("windDirDay")} at force ${today.getString("windScaleDay")}.",
+            ),
             metrics = listOf(
-                WeatherMetric("体感", "${now.getString("feelsLike")}°"),
-                WeatherMetric("湿度", "${now.getString("humidity")}%"),
-                WeatherMetric(now.getString("windDir"), "${now.getString("windScale")} 级"),
-                WeatherMetric("能见度", "${now.getString("vis")} km"),
+                WeatherMetric(localized("体感", "Feels like"), "${now.getString("feelsLike")}°"),
+                WeatherMetric(localized("湿度", "Humidity"), "${now.getString("humidity")}%"),
+                WeatherMetric(now.getString("windDir"), localized("${now.getString("windScale")} 级", "Force ${now.getString("windScale")}")),
+                WeatherMetric(localized("能见度", "Visibility"), "${now.getString("vis")} km"),
             ),
             hourly = hourly,
             daily = daily,
@@ -124,18 +137,20 @@ class QWeatherRepository(
 
     private fun formatHour(value: String): String = runCatching {
         OffsetDateTime.parse(value).format(DateTimeFormatter.ofPattern("HH:mm"))
-    }.getOrDefault("刚刚")
+    }.getOrDefault(localized("刚刚", "Now"))
 
     private fun formatDay(value: String, index: Int): String {
-        if (index == 0) return "今天"
-        if (index == 1) return "明天"
+        if (index == 0) return localized("今天", "Today")
+        if (index == 1) return localized("明天", "Tomorrow")
         return runCatching {
             java.time.LocalDate.parse(value).dayOfWeek.getDisplayName(
                 java.time.format.TextStyle.SHORT,
-                Locale.CHINESE,
+                if (isChinese) Locale.CHINESE else Locale.ENGLISH,
             )
         }.getOrDefault(value.takeLast(5))
     }
+
+    private fun localized(chinese: String, english: String) = if (isChinese) chinese else english
 
     private fun conditionFromIcon(icon: String): WeatherCondition = when (icon.toIntOrNull()) {
         in 100..103 -> WeatherCondition.Sunny
@@ -145,7 +160,6 @@ class QWeatherRepository(
     }
 
     private companion object {
-        const val SHANGHAI_LOCATION_ID = "101020100"
         const val CONNECT_TIMEOUT_MS = 8_000
         const val READ_TIMEOUT_MS = 10_000
     }

@@ -3,6 +3,8 @@ package com.woof.weatherfocus.feature.weather
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.woof.weatherfocus.core.model.WeatherSnapshot
+import com.woof.weatherfocus.core.model.FeaturedLocations
+import com.woof.weatherfocus.core.model.WeatherLocation
 import com.woof.weatherfocus.data.weather.PreviewWeatherRepository
 import com.woof.weatherfocus.data.weather.WeatherRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +24,8 @@ sealed interface WeatherUiState {
 class WeatherViewModel(
     private val repository: WeatherRepository = PreviewWeatherRepository(),
 ) : ViewModel() {
+    val locations = FeaturedLocations.all
+    private var selectedLocation = FeaturedLocations.default
     private val _uiState = MutableStateFlow<WeatherUiState>(WeatherUiState.Loading)
     val uiState: StateFlow<WeatherUiState> = _uiState.asStateFlow()
 
@@ -37,12 +41,18 @@ class WeatherViewModel(
             WeatherUiState.Loading
         }
         viewModelScope.launch {
-            _uiState.value = runCatching { repository.weatherForCurrentLocation() }
+            _uiState.value = runCatching { repository.weatherFor(selectedLocation) }
                 .fold(
                     onSuccess = { WeatherUiState.Content(it) },
                     onFailure = { WeatherUiState.Error("暂时无法获取天气，请稍后重试") },
                 )
         }
     }
-}
 
+    fun selectLocation(location: WeatherLocation) {
+        if (location == selectedLocation) return
+        selectedLocation = location
+        _uiState.value = WeatherUiState.Loading
+        refresh()
+    }
+}

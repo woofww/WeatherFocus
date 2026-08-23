@@ -11,13 +11,29 @@
 ![WeatherFocus icon family](docs/brand/weatherfocus-icons.svg)
 
 > [!IMPORTANT]
-> WeatherFocus 正在从早期 Android 项目重构为个人使用的现代天气应用。当前版本已接通真实天气数据，但新视觉、城市管理、国际化和完整动效仍在持续实现中。
+> WeatherFocus 正在从早期 Android 项目重构为个人使用的现代天气应用。当前重构分支已经具备真实天气、极简首页、精选城市切换、中英文、主题系统和第一批专属图表；GeoAPI 搜索、定位、空气质量与完整动效仍在继续实现。
 
 ## 项目愿景
 
 WeatherFocus 不试图把所有天气数据同时摆在首页。它希望用户打开应用后，用很短的时间理解三件事：现在是什么天气、接下来会怎样、是否需要采取行动。
 
 首页尽量由数字、图形和空间关系表达信息。解释性内容在点按后出现，并在用户离开后安静退场。
+
+## 设计预览
+
+![WeatherFocus Focus、Paper 与 Atmosphere 主题设计板](docs/design/weatherfocus-theme-concepts.svg)
+
+<div align="center">
+  <img src="docs/screenshots/weatherfocus-focus-home.png" width="320" alt="WeatherFocus Focus Black 模拟器首页" />
+  <p><sub>Focus Black · 模拟器真实天气界面</sub></p>
+</div>
+
+可交互概念原稿：
+
+- [Minimal Focus 概念稿](docs/design/weatherfocus-minimal-concept.html)
+- [早期视觉探索](docs/design/weatherfocus-concept.html)
+
+概念稿用于记录设计推演，不代表最终实现；当前 Android 界面以 Compose 代码和 `DESIGN.md` 为准。
 
 ## 设计原则
 
@@ -35,6 +51,12 @@ WeatherFocus 不试图把所有天气数据同时摆在首页。它希望用户�
 
 - Jetpack Compose 原生界面；
 - 和风天气实时天气、24 小时与 7 天预报；
+- 点按地点切换国内及国外精选城市；
+- 点按温度进入渐进式天气详情；
+- 专属温度轨迹、降水脉冲与每日温区图；
+- Focus、Paper、Atmosphere 三套语义主题；
+- DataStore 持久化主题选择；
+- 简体中文与英文跟随系统切换；
 - API Key 本地配置且不提交 Git；
 - 加载、错误、刷新与内容状态；
 - 三套 Adaptive Launcher Icon：Focus、Solar、Mono；
@@ -69,6 +91,8 @@ WeatherFocus/
 │       ├── feature/           # 功能界面与状态
 │       └── ui/                # 主题与共享视觉
 ├── docs/brand/                # 品牌与图标预览
+├── docs/design/               # 主题设计板与交互概念稿
+├── docs/screenshots/          # 模拟器验证截图
 ├── DESIGN.md                  # 产品、视觉与动效规范
 ├── MODERNIZATION.md           # 工程迁移记录
 └── WEATHER_API_RESEARCH.md    # 天气服务调研
@@ -81,8 +105,8 @@ WeatherFocus/
 | UI | Jetpack Compose + Material 3 基础能力 |
 | 状态 | ViewModel + StateFlow |
 | 天气 | QWeather REST API |
-| 城市 | GeoAPI 在线搜索 + 小型内置列表 + 轻量本地缓存 |
-| 设置 | DataStore |
+| 城市 | 当前为小型内置列表；后续接入 GeoAPI 搜索与轻量缓存 |
+| 设置 | Preferences DataStore 1.2.1 |
 | 国际化 | Android string resources + API `lang` 参数 |
 | 动效 | Compose Animation、Canvas 与系统触觉反馈 |
 | 图标 | Adaptive Icon、Monochrome Icon、Activity Alias |
@@ -94,15 +118,18 @@ WeatherFocus/
 - [x] 现代 Compose 工程骨架；
 - [x] 真实天气数据接入；
 - [x] WeatherFocus 图标家族；
-- [ ] 极简首页落地；
-- [ ] Focus Motion 第一阶段；
-- [ ] 中英文资源体系。
+- [x] 极简 Focus 首页落地；
+- [x] Focus Motion 第一阶段；
+- [x] 中英文资源与 QWeather `lang` 联动；
+- [x] 三套语义主题与持久化；
+- [x] 温度、降水与温区专属图表。
 
 ### Milestone 2 · 城市与日常使用
 
 - [ ] 定位与当前城市；
 - [ ] 国内区县与全球城市搜索；
-- [ ] 收藏、最近访问和重点城市；
+- [x] 国内外重点城市种子列表；
+- [ ] 收藏与最近访问；
 - [ ] 轻量离线天气快照；
 - [ ] 温度单位、语言和图标设置。
 

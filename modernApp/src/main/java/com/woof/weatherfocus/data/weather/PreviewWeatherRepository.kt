@@ -6,17 +6,18 @@ import com.woof.weatherfocus.core.model.WeatherAlert
 import com.woof.weatherfocus.core.model.WeatherCondition
 import com.woof.weatherfocus.core.model.WeatherMetric
 import com.woof.weatherfocus.core.model.WeatherSnapshot
+import com.woof.weatherfocus.core.model.WeatherLocation
 import kotlinx.coroutines.delay
 
 interface WeatherRepository {
-    suspend fun weatherForCurrentLocation(): WeatherSnapshot
+    suspend fun weatherFor(location: WeatherLocation): WeatherSnapshot
 }
 
 class PreviewWeatherRepository : WeatherRepository {
-    override suspend fun weatherForCurrentLocation(): WeatherSnapshot {
+    override suspend fun weatherFor(location: WeatherLocation): WeatherSnapshot {
         delay(450)
         return WeatherSnapshot(
-            location = "上海 · 徐汇",
+            location = location.displayName(),
             updatedAt = "刚刚更新",
             temperature = 27,
             feelsLike = 29,

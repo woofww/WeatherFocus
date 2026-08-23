@@ -1,0 +1,272 @@
+<style>
+  #wf-minimal {
+    display: grid;
+    place-items: center;
+    padding: 16px 0;
+    color: light-dark(#181816, #f2f1ea);
+    font-family: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+  }
+  #wf-minimal * { box-sizing: border-box; }
+  #wf-minimal .wf-phone {
+    width: min(100%, 390px);
+    min-height: 790px;
+    overflow: hidden;
+    position: relative;
+    border-radius: 38px;
+    border: 1px solid light-dark(#d8d7d0, #30302d);
+    background: light-dark(#f3f2ec, #10100f);
+    color: light-dark(#181816, #f2f1ea);
+    box-shadow: 0 24px 70px color-mix(in srgb, var(--foreground) 14%, transparent);
+  }
+  #wf-minimal .wf-screen { min-height: 790px; padding: 26px 22px 24px; }
+  #wf-minimal .wf-status,
+  #wf-minimal .wf-head,
+  #wf-minimal .wf-now,
+  #wf-minimal .wf-metrics,
+  #wf-minimal .wf-hours,
+  #wf-minimal .wf-days,
+  #wf-minimal .wf-sheet-head { display: flex; align-items: center; }
+  #wf-minimal .wf-status { justify-content: space-between; margin-bottom: 34px; }
+  #wf-minimal .wf-status div { display: flex; gap: 9px; }
+  #wf-minimal .wf-head { justify-content: space-between; align-items: flex-start; }
+  #wf-minimal .wf-place { margin: 0; font-size: 23px; font-weight: 500; letter-spacing: .03em; }
+  #wf-minimal .wf-time { margin: 7px 0 0; color: light-dark(#6c6b64, #989790); }
+  #wf-minimal .wf-focus {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid light-dark(#bdbcb4, #494843);
+    background: transparent;
+    color: inherit;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  #wf-minimal .wf-focus span { width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
+  #wf-minimal .wf-now { justify-content: space-between; margin: 52px 0 36px; }
+  #wf-minimal .wf-temp {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    font-size: 116px;
+    line-height: .82;
+    font-weight: 400;
+    letter-spacing: -.09em;
+  }
+  #wf-minimal .wf-degree { font-size: 32px; vertical-align: top; margin-left: 8px; }
+  #wf-minimal .wf-orbit {
+    width: 112px;
+    height: 112px;
+    display: grid;
+    place-items: center;
+    position: relative;
+    border-radius: 50%;
+    border: 1px dotted light-dark(#aaa9a1, #55544e);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+  #wf-minimal .wf-sun { width: 36px; height: 36px; border-radius: 50%; background: var(--yellow); }
+  #wf-minimal .wf-cloud {
+    position: absolute;
+    right: 17px;
+    bottom: 28px;
+    width: 53px;
+    height: 19px;
+    border-radius: 18px;
+    background: light-dark(#272725, #e8e7df);
+  }
+  #wf-minimal .wf-cloud::before {
+    content: "";
+    position: absolute;
+    left: 11px;
+    top: -11px;
+    width: 27px;
+    height: 27px;
+    border-radius: 50%;
+    background: inherit;
+  }
+  #wf-minimal .wf-metrics {
+    justify-content: space-between;
+    padding: 16px 0;
+    border-top: 1px solid light-dark(#d2d1ca, #33332f);
+    border-bottom: 1px solid light-dark(#d2d1ca, #33332f);
+  }
+  #wf-minimal .wf-metric {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    min-width: 74px;
+    padding: 4px 8px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+  #wf-minimal .wf-metric svg { color: light-dark(#6c6b64, #aaa9a1); }
+  #wf-minimal .wf-metric strong { font-size: 16px; font-weight: 500; }
+  #wf-minimal .wf-title { margin: 34px 0 20px; font-size: 15px; font-weight: 500; letter-spacing: .13em; }
+  #wf-minimal .wf-hours { justify-content: space-between; position: relative; }
+  #wf-minimal .wf-hours::before {
+    content: "";
+    position: absolute;
+    left: 8%; right: 8%; top: 34px;
+    height: 1px;
+    background: light-dark(#c5c4bc, #44433e);
+  }
+  #wf-minimal .wf-hour { width: 20%; text-align: center; position: relative; }
+  #wf-minimal .wf-hour span { color: light-dark(#6c6b64, #989790); }
+  #wf-minimal .wf-hour i {
+    display: block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    margin: 17px auto 13px;
+    position: relative;
+    z-index: 1;
+    background: light-dark(#88877f, #787770);
+  }
+  #wf-minimal .wf-hour:first-child i { background: var(--red); box-shadow: 0 0 0 5px color-mix(in srgb, var(--red) 17%, transparent); }
+  #wf-minimal .wf-hour strong { font-weight: 500; }
+  #wf-minimal .wf-days { justify-content: space-between; }
+  #wf-minimal .wf-day { width: 14%; text-align: center; color: light-dark(#6c6b64, #989790); }
+  #wf-minimal .wf-day i {
+    display: block;
+    width: 5px;
+    height: 40px;
+    margin: 12px auto;
+    border-radius: 8px;
+    background: light-dark(#2e2e2b, #d8d7cf);
+  }
+  #wf-minimal .wf-day.active { color: inherit; }
+  #wf-minimal .wf-day.active i { background: var(--red); }
+  #wf-minimal .wf-day:nth-child(1) i { height: 48px; }
+  #wf-minimal .wf-day:nth-child(2) i { height: 42px; }
+  #wf-minimal .wf-day:nth-child(3) i { height: 34px; }
+  #wf-minimal .wf-day:nth-child(4) i { height: 51px; }
+  #wf-minimal .wf-day:nth-child(5) i { height: 56px; }
+  #wf-minimal .wf-day:nth-child(6) i { height: 44px; }
+  #wf-minimal .wf-day:nth-child(7) i { height: 38px; }
+  #wf-minimal .wf-rain {
+    width: 100%;
+    margin-top: 34px;
+    padding: 16px 0 0;
+    border: 0;
+    border-top: 1px solid light-dark(#d2d1ca, #33332f);
+    background: transparent;
+    color: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+  }
+  #wf-minimal .wf-rain span:first-child { display: flex; align-items: center; gap: 12px; }
+  #wf-minimal .wf-red-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
+  #wf-minimal .wf-sheet {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    padding: 20px;
+    border-radius: 28px;
+    background: light-dark(#20201e, #efeee7);
+    color: light-dark(#f4f3ed, #181816);
+    box-shadow: 0 20px 60px color-mix(in srgb, var(--foreground) 24%, transparent);
+    transform: translateY(130%);
+    transition: transform .24s ease;
+    z-index: 3;
+  }
+  #wf-minimal .wf-sheet.open { transform: translateY(0); }
+  #wf-minimal .wf-sheet-head { justify-content: space-between; }
+  #wf-minimal .wf-sheet h2 { margin: 0; font-size: 16px; font-weight: 500; }
+  #wf-minimal .wf-sheet p { margin: 14px 0 0; line-height: 1.6; }
+  #wf-minimal .wf-close { border: 0; background: transparent; color: inherit; cursor: pointer; }
+  @media (max-width: 420px) {
+    #wf-minimal { padding: 0; }
+    #wf-minimal .wf-phone { border-radius: 28px; }
+    #wf-minimal .wf-screen { padding-left: 18px; padding-right: 18px; }
+    #wf-minimal .wf-temp { font-size: 100px; }
+    #wf-minimal .wf-orbit { width: 96px; height: 96px; }
+  }
+</style>
+
+<div id="wf-minimal">
+  <section class="wf-phone" aria-label="WeatherFocus 无文字化首页概念稿">
+    <div class="wf-screen">
+      <div class="wf-status"><span>11:24</span><div><i data-lucide="wifi" aria-hidden="true"></i><i data-lucide="battery-medium" aria-hidden="true"></i></div></div>
+      <div class="wf-head">
+        <div><h1 class="wf-place">上海 · 徐汇</h1><p class="wf-time">19:03</p></div>
+        <button class="wf-focus" type="button" aria-label="打开天气摘要" data-detail="summary"><span></span></button>
+      </div>
+
+      <div class="wf-now">
+        <p class="wf-temp">29<span class="wf-degree">°</span></p>
+        <button class="wf-orbit" type="button" aria-label="查看当前天气详情" data-detail="condition"><span class="wf-sun"></span><span class="wf-cloud"></span></button>
+      </div>
+
+      <div class="wf-metrics">
+        <button class="wf-metric" type="button" aria-label="体感温度 32 度" data-detail="feels"><i data-lucide="thermometer" aria-hidden="true"></i><strong>32°</strong></button>
+        <button class="wf-metric" type="button" aria-label="湿度 79%" data-detail="humidity"><i data-lucide="droplets" aria-hidden="true"></i><strong>79%</strong></button>
+        <button class="wf-metric" type="button" aria-label="北风 2级" data-detail="wind"><i data-lucide="wind" aria-hidden="true"></i><strong>2</strong></button>
+        <button class="wf-metric" type="button" aria-label="能见度 21公里" data-detail="visibility"><i data-lucide="eye" aria-hidden="true"></i><strong>21</strong></button>
+      </div>
+
+      <h2 class="wf-title">24H</h2>
+      <div class="wf-hours" aria-label="未来五小时温度">
+        <div class="wf-hour"><span>NOW</span><i></i><strong>29°</strong></div>
+        <div class="wf-hour"><span>20</span><i></i><strong>29°</strong></div>
+        <div class="wf-hour"><span>21</span><i></i><strong>28°</strong></div>
+        <div class="wf-hour"><span>22</span><i></i><strong>27°</strong></div>
+        <div class="wf-hour"><span>23</span><i></i><strong>27°</strong></div>
+      </div>
+
+      <h2 class="wf-title">7D</h2>
+      <div class="wf-days" aria-label="七日温度趋势">
+        <div class="wf-day active">今<i></i>32°</div>
+        <div class="wf-day">一<i></i>32°</div>
+        <div class="wf-day">二<i></i>31°</div>
+        <div class="wf-day">三<i></i>33°</div>
+        <div class="wf-day">四<i></i>34°</div>
+        <div class="wf-day">五<i></i>32°</div>
+        <div class="wf-day">六<i></i>31°</div>
+      </div>
+
+      <button class="wf-rain" type="button" data-detail="rain"><span><span class="wf-red-dot"></span><span>18:00</span></span><i data-lucide="chevron-up" aria-hidden="true"></i></button>
+    </div>
+
+    <aside class="wf-sheet" aria-live="polite" aria-hidden="true">
+      <div class="wf-sheet-head"><h2>天气摘要</h2><button class="wf-close" type="button" aria-label="关闭详情"><i data-lucide="x" aria-hidden="true"></i></button></div>
+      <p>18:00 后有短时阵雨。出门时，把伞放进包里。</p>
+    </aside>
+  </section>
+</div>
+
+<script>
+  (() => {
+    const root = document.getElementById('wf-minimal');
+    const sheet = root.querySelector('.wf-sheet');
+    const title = sheet.querySelector('h2');
+    const detail = sheet.querySelector('p');
+    const content = {
+      summary: ['天气摘要', '多云，29°。今天最高 32°，最低 27°。'],
+      condition: ['多云', '云量正在增加，傍晚可能出现短时阵雨。'],
+      feels: ['体感 32°', '湿度较高，体感比实际温度高 3°。'],
+      humidity: ['湿度 79%', '空气偏潮湿，室内建议保持通风。'],
+      wind: ['北风 2 级', '风力较弱，户外活动不受影响。'],
+      visibility: ['能见度 21 km', '视野清晰，暂无低能见度影响。'],
+      rain: ['18:00', '短时阵雨概率升高，建议随身带伞。']
+    };
+    root.querySelectorAll('[data-detail]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const selected = content[button.dataset.detail];
+        title.textContent = selected[0];
+        detail.textContent = selected[1];
+        sheet.classList.add('open');
+        sheet.setAttribute('aria-hidden', 'false');
+      });
+    });
+    root.querySelector('.wf-close').addEventListener('click', () => {
+      sheet.classList.remove('open');
+      sheet.setAttribute('aria-hidden', 'true');
+    });
+  })();
+</script>

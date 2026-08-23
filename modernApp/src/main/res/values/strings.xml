@@ -1,4 +1,24 @@
 <resources>
     <string name="app_name">WeatherFocus</string>
+    <string name="weather_loading">Focusing on the weather</string>
+    <string name="weather_error_title">Weather is out of focus</string>
+    <string name="weather_error_message">Weather is unavailable for the moment.</string>
+    <string name="action_retry">Try again</string>
+    <string name="section_24h">24H</string>
+    <string name="section_7d">7D</string>
+    <string name="section_today">TODAY</string>
+    <string name="metric_detail_hint">Tap a metric to see details</string>
+    <string name="metric_detail_title">Weather detail</string>
+    <string name="action_close">Close</string>
+    <string name="city_picker_title">Cities</string>
+    <string name="city_picker_hint">Featured cities · search is coming next</string>
+    <string name="details_title">Weather focus</string>
+    <string name="chart_temperature">Temperature track</string>
+    <string name="chart_precipitation">Precipitation pulse</string>
+    <string name="chart_daily_range">Daily range</string>
+    <string name="theme_title">Appearance</string>
+    <string name="theme_focus">Focus</string>
+    <string name="theme_paper">Paper</string>
+    <string name="theme_atmosphere">Atmosphere</string>
+    <string name="details_open_hint">Tap temperature for details</string>
 </resources>
-
