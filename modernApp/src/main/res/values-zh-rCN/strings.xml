@@ -22,4 +22,19 @@
     <string name="theme_paper">纸张</string>
     <string name="theme_atmosphere">氛围</string>
     <string name="details_open_hint">点按温度查看详情</string>
+    <string name="current_location">当前位置</string>
+    <string name="current_location_hint">使用取整坐标查询和风天气</string>
+    <string name="location_permission_denied">未授予定位权限。</string>
+    <string name="location_unavailable">暂时无法获取当前位置，请检查定位服务后重试。</string>
+    <string name="position_title">位置</string>
+    <string name="longitude">经度</string>
+    <string name="latitude">纬度</string>
+    <string name="altitude">海拔</string>
+    <string name="altitude_unavailable">不可用</string>
+    <string name="altitude_estimated">海拔 · 气压估算</string>
+    <string name="daily_date_setting">七日天气显示日期</string>
+    <string name="daily_date_setting_hint">在星期下方显示对应日期</string>
+    <string name="sun_title">太阳轨迹</string>
+    <string name="sunrise">日出</string>
+    <string name="sunset">日落</string>
 </resources>

@@ -94,6 +94,7 @@ class QWeatherRepository(
                 add(
                     DailyForecast(
                         day = formatDay(item.getString("fxDate"), index),
+                        date = formatDate(item.getString("fxDate")),
                         condition = conditionFromIcon(item.getString("iconDay")),
                         high = item.getString("tempMax").toInt(),
                         low = item.getString("tempMin").toInt(),
@@ -112,8 +113,15 @@ class QWeatherRepository(
             temperature = now.getString("temp").toInt(),
             feelsLike = now.getString("feelsLike").toInt(),
             condition = now.getString("text"),
+            conditionType = conditionFromIcon(now.getString("icon")),
             high = today.getString("tempMax").toInt(),
             low = today.getString("tempMin").toInt(),
+            longitude = location.longitude,
+            latitude = location.latitude,
+            altitudeMeters = location.altitudeMeters,
+            altitudeSource = location.altitudeSource,
+            sunrise = today.optString("sunrise").takeIf { it.isNotBlank() },
+            sunset = today.optString("sunset").takeIf { it.isNotBlank() },
             summary = rainHint?.let {
                 localized(
                     "${it.time} 降水概率约 ${it.precipitation}%，外出记得带伞。",
@@ -150,12 +158,22 @@ class QWeatherRepository(
         }.getOrDefault(value.takeLast(5))
     }
 
+    private fun formatDate(value: String): String = runCatching {
+        java.time.LocalDate.parse(value).format(DateTimeFormatter.ofPattern(if (isChinese) "M月d日" else "MMM d"))
+    }.getOrDefault(value.takeLast(5))
+
     private fun localized(chinese: String, english: String) = if (isChinese) chinese else english
 
     private fun conditionFromIcon(icon: String): WeatherCondition = when (icon.toIntOrNull()) {
-        in 100..103 -> WeatherCondition.Sunny
-        104, in 150..153 -> WeatherCondition.PartlyCloudy
+        100 -> WeatherCondition.Sunny
+        150 -> WeatherCondition.ClearNight
+        in 101..103, in 151..153 -> WeatherCondition.PartlyCloudy
+        104 -> WeatherCondition.Cloudy
+        in 302..304 -> WeatherCondition.Thunder
         in 300..399 -> WeatherCondition.Rain
+        in 400..499 -> WeatherCondition.Snow
+        in 503..508 -> WeatherCondition.Sand
+        in 500..515 -> WeatherCondition.Fog
         else -> WeatherCondition.Cloudy
     }
 

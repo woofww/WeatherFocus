@@ -11,7 +11,7 @@
 ![WeatherFocus icon family](docs/brand/weatherfocus-icons.svg)
 
 > [!IMPORTANT]
-> WeatherFocus 正在从早期 Android 项目重构为个人使用的现代天气应用。当前重构分支已经具备真实天气、极简首页、精选城市切换、中英文、主题系统和第一批专属图表；GeoAPI 搜索、定位、空气质量与完整动效仍在继续实现。
+> WeatherFocus 正在从早期 Android 项目重构为个人使用的现代天气应用。当前重构分支已经具备真实天气、当前位置启动、极简首页、精选城市切换、中英文、主题系统、天气动效和专属图表；GeoAPI 搜索、空气质量与离线能力仍在继续实现。
 
 ## 项目愿景
 
@@ -51,12 +51,20 @@ WeatherFocus 不试图把所有天气数据同时摆在首页。它希望用户�
 
 - Jetpack Compose 原生界面；
 - 和风天气实时天气、24 小时与 7 天预报；
+- 启动时优先定位设备当前位置，失败或拒绝授权时回退上海；
 - 点按地点切换国内及国外精选城市；
 - 点按温度进入渐进式天气详情；
 - 专属温度轨迹、降水脉冲与每日温区图；
 - Focus、Paper、Atmosphere 三套语义主题；
-- DataStore 持久化主题选择；
+- DataStore 持久化主题与七日日期显示设置；
 - 简体中文与英文跟随系统切换；
+- 当前位置经纬度与海拔展示：GPS/MSL 优先，气压计结果明确标记为估算；
+- 日出、日落时间与 `SunOrbit` 太阳轨迹；
+- 晴、夜晴、云、雨、雷、雪、雾、沙尘天气符号体系；
+- 首页天气动效单次播放，点按图形可再次播放；
+- 24 小时和 7 天预报使用静态极简天气图标；
+- 七日预报可选显示星期下的对应日期；
+- 深色启动窗口与 Android 12+ 无跳变启动过渡；
 - API Key 本地配置且不提交 Git；
 - 加载、错误、刷新与内容状态；
 - 三套 Adaptive Launcher Icon：Focus、Solar、Mono；
@@ -105,10 +113,10 @@ WeatherFocus/
 | UI | Jetpack Compose + Material 3 基础能力 |
 | 状态 | ViewModel + StateFlow |
 | 天气 | QWeather REST API |
-| 城市 | 当前为小型内置列表；后续接入 GeoAPI 搜索与轻量缓存 |
+| 城市 | 前台设备定位 + 小型内置列表；后续接入 GeoAPI 搜索与轻量缓存 |
 | 设置 | Preferences DataStore 1.2.1 |
 | 国际化 | Android string resources + API `lang` 参数 |
-| 动效 | Compose Animation、Canvas 与系统触觉反馈 |
+| 动效 | Compose Animation + Canvas；天气动效仅首次/变化时播放，支持点按重播 |
 | 图标 | Adaptive Icon、Monochrome Icon、Activity Alias |
 
 ## 路线图
@@ -126,7 +134,10 @@ WeatherFocus/
 
 ### Milestone 2 · 城市与日常使用
 
-- [ ] 定位与当前城市；
+- [x] 定位与当前城市；
+- [x] 单次前台定位、经纬度与海拔；
+- [x] 日出日落、太阳轨迹与七日日期设置；
+- [x] 小时/七日天气符号与首页单次天气动效；
 - [ ] 国内区县与全球城市搜索；
 - [x] 国内外重点城市种子列表；
 - [ ] 收藏与最近访问；

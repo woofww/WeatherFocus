@@ -34,6 +34,7 @@ class MainActivity : ComponentActivity() {
         val themePreferences = ThemePreferences(applicationContext)
         setContent {
             val themeStyle by themePreferences.style.collectAsStateWithLifecycle(WeatherFocusThemeStyle.Focus)
+            val showDailyDates by themePreferences.showDailyDates.collectAsStateWithLifecycle(true)
             val scope = rememberCoroutineScope()
             SideEffect {
                 WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars =
@@ -44,6 +45,8 @@ class MainActivity : ComponentActivity() {
                     repository = repository,
                     themeStyle = themeStyle,
                     onThemeSelected = { scope.launch { themePreferences.setStyle(it) } },
+                    showDailyDates = showDailyDates,
+                    onShowDailyDatesChanged = { scope.launch { themePreferences.setShowDailyDates(it) } },
                 )
             }
         }

@@ -20,6 +20,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -44,8 +45,14 @@ import com.woof.weatherfocus.core.model.FeaturedLocations
 import com.woof.weatherfocus.core.model.HourlyForecast
 import com.woof.weatherfocus.core.model.WeatherLocation
 import com.woof.weatherfocus.core.model.WeatherSnapshot
+import com.woof.weatherfocus.core.model.AltitudeSource
 import com.woof.weatherfocus.ui.theme.WeatherFocusThemeStyle
 import com.woof.weatherfocus.ui.theme.WeatherFocusThemeTokens
+import java.time.LocalTime
+import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,6 +60,8 @@ fun WeatherDetailSheet(
     weather: WeatherSnapshot,
     themeStyle: WeatherFocusThemeStyle,
     onThemeSelected: (WeatherFocusThemeStyle) -> Unit,
+    showDailyDates: Boolean,
+    onShowDailyDatesChanged: (Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val colors = WeatherFocusThemeTokens.colors
@@ -72,10 +81,12 @@ fun WeatherDetailSheet(
                 Text("${weather.temperature}°  ${weather.condition}", color = colors.primaryText, fontSize = 34.sp, fontWeight = FontWeight.Light)
                 Text(weather.summary, color = colors.secondaryText)
             }
+            item { PositionAndSun(weather) }
             item { TemperatureTrack(weather.hourly) }
             item { PrecipitationPulse(weather.hourly) }
             item { DailyRangeRail(weather.daily) }
             item { ThemeSelector(themeStyle, onThemeSelected) }
+            item { DateDisplaySetting(showDailyDates, onShowDailyDatesChanged) }
         }
     }
 }
@@ -85,6 +96,7 @@ fun WeatherDetailSheet(
 fun CityPickerSheet(
     selectedName: String,
     onSelect: (WeatherLocation) -> Unit,
+    onCurrentLocation: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val colors = WeatherFocusThemeTokens.colors
@@ -93,6 +105,21 @@ fun CityPickerSheet(
             Text(stringResource(R.string.city_picker_title), fontSize = 28.sp, fontWeight = FontWeight.Light)
             Text(stringResource(R.string.city_picker_hint), color = colors.secondaryText)
             Spacer(Modifier.height(20.dp))
+            Row(
+                Modifier.fillMaxWidth().clickable {
+                    onCurrentLocation()
+                    onDismiss()
+                }.padding(vertical = 15.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(9.dp).background(colors.focus, CircleShape))
+                Spacer(Modifier.size(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.current_location), fontSize = 18.sp)
+                    Text(stringResource(R.string.current_location_hint), color = colors.secondaryText, fontSize = 12.sp)
+                }
+            }
+            HorizontalDivider(color = colors.track)
             LazyColumn(modifier = Modifier.fillMaxWidth().height(420.dp)) {
                 items(FeaturedLocations.all) { location ->
                     val displayName = location.displayName()
@@ -115,6 +142,111 @@ fun CityPickerSheet(
         }
     }
 }
+
+@Composable
+private fun PositionAndSun(weather: WeatherSnapshot) {
+    val colors = WeatherFocusThemeTokens.colors
+    Column {
+        Text(stringResource(R.string.position_title), color = colors.secondaryText, fontSize = 12.sp, letterSpacing = 1.2.sp)
+        Spacer(Modifier.height(14.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            PositionValue(
+                stringResource(R.string.longitude),
+                weather.longitude?.let { String.format(Locale.getDefault(), "%.4f°", it) } ?: "—",
+                Modifier.weight(1f),
+            )
+            PositionValue(
+                stringResource(R.string.latitude),
+                weather.latitude?.let { String.format(Locale.getDefault(), "%.4f°", it) } ?: "—",
+                Modifier.weight(1f),
+            )
+            PositionValue(
+                if (weather.altitudeSource == AltitudeSource.BarometerEstimate) stringResource(R.string.altitude_estimated) else stringResource(R.string.altitude),
+                weather.altitudeMeters?.let { String.format(Locale.getDefault(), if (weather.altitudeSource == AltitudeSource.BarometerEstimate) "~%.0f m" else "%.0f m", it) }
+                    ?: stringResource(R.string.altitude_unavailable),
+                Modifier.weight(1f),
+            )
+        }
+        Spacer(Modifier.height(28.dp))
+        SunOrbit(weather.sunrise, weather.sunset)
+    }
+}
+
+@Composable
+private fun DateDisplaySetting(showDates: Boolean, onChanged: (Boolean) -> Unit) {
+    val colors = WeatherFocusThemeTokens.colors
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.daily_date_setting), color = colors.primaryText)
+            Text(stringResource(R.string.daily_date_setting_hint), color = colors.secondaryText, fontSize = 12.sp)
+        }
+        Switch(checked = showDates, onCheckedChange = onChanged)
+    }
+}
+
+@Composable
+private fun PositionValue(label: String, value: String, modifier: Modifier = Modifier) {
+    val colors = WeatherFocusThemeTokens.colors
+    Column(modifier) {
+        Text(value, color = colors.primaryText, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+        Text(label.uppercase(), color = colors.secondaryText, fontSize = 10.sp, letterSpacing = .7.sp)
+    }
+}
+
+@Composable
+private fun SunOrbit(sunrise: String?, sunset: String?) {
+    val colors = WeatherFocusThemeTokens.colors
+    val unavailable = stringResource(R.string.altitude_unavailable)
+    Column {
+        ChartTitle(stringResource(R.string.sun_title), "${sunrise ?: unavailable} — ${sunset ?: unavailable}")
+        Spacer(Modifier.height(12.dp))
+        Canvas(Modifier.fillMaxWidth().height(118.dp).semantics {
+            contentDescription = "${sunrise ?: unavailable}, ${sunset ?: unavailable}"
+        }) {
+            val padding = 12.dp.toPx()
+            val radius = (size.width - padding * 2) / 2f
+            val baseY = size.height - 12.dp.toPx()
+            drawArc(
+                color = colors.track,
+                startAngle = 180f,
+                sweepAngle = 180f,
+                useCenter = false,
+                topLeft = Offset(padding, baseY - radius),
+                size = androidx.compose.ui.geometry.Size(radius * 2, radius * 2),
+                style = Stroke(4.dp.toPx(), cap = StrokeCap.Round),
+            )
+            val rise = sunrise?.toMinutes()
+            val set = sunset?.toMinutes()
+            if (rise != null && set != null && set > rise) {
+                val progress = ((LocalTime.now().hour * 60 + LocalTime.now().minute - rise).toFloat() / (set - rise)).coerceIn(0f, 1f)
+                drawArc(
+                    color = colors.energy,
+                    startAngle = 180f,
+                    sweepAngle = 180f * progress,
+                    useCenter = false,
+                    topLeft = Offset(padding, baseY - radius),
+                    size = androidx.compose.ui.geometry.Size(radius * 2, radius * 2),
+                    style = Stroke(4.dp.toPx(), cap = StrokeCap.Round),
+                )
+                val angle = PI - progress * PI
+                val point = Offset(
+                    x = center.x + radius * cos(angle).toFloat(),
+                    y = baseY - radius * sin(angle).toFloat(),
+                )
+                drawCircle(colors.focus, 7.dp.toPx(), point)
+            }
+        }
+        Row(Modifier.fillMaxWidth()) {
+            Text("${stringResource(R.string.sunrise)}  ${sunrise ?: "—"}", color = colors.secondaryText, fontSize = 12.sp, modifier = Modifier.weight(1f))
+            Text("${stringResource(R.string.sunset)}  ${sunset ?: "—"}", color = colors.secondaryText, fontSize = 12.sp)
+        }
+    }
+}
+
+private fun String.toMinutes(): Int? = runCatching {
+    val time = LocalTime.parse(this)
+    time.hour * 60 + time.minute
+}.getOrNull()
 
 @Composable
 private fun TemperatureTrack(hourly: List<HourlyForecast>) {

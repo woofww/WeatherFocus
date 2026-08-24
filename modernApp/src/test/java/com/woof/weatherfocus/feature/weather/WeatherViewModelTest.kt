@@ -36,6 +36,7 @@ class WeatherViewModelTest {
     fun `initial load exposes content from repository`() = runTest(dispatcher) {
         val expected = PreviewWeatherRepository().weatherFor(FeaturedLocations.default)
         val viewModel = WeatherViewModel(repository = SuccessRepository(expected))
+        viewModel.start(FeaturedLocations.default)
 
         advanceUntilIdle()
 
@@ -47,6 +48,7 @@ class WeatherViewModelTest {
     @Test
     fun `repository failure becomes readable error state`() = runTest(dispatcher) {
         val viewModel = WeatherViewModel(repository = FailingRepository)
+        viewModel.start(FeaturedLocations.default)
 
         advanceUntilIdle()
 

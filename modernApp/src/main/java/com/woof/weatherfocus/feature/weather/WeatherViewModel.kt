@@ -26,10 +26,14 @@ class WeatherViewModel(
 ) : ViewModel() {
     val locations = FeaturedLocations.all
     private var selectedLocation = FeaturedLocations.default
+    private var hasStarted = false
     private val _uiState = MutableStateFlow<WeatherUiState>(WeatherUiState.Loading)
     val uiState: StateFlow<WeatherUiState> = _uiState.asStateFlow()
 
-    init {
+    fun start(location: WeatherLocation = FeaturedLocations.default) {
+        if (hasStarted) return
+        hasStarted = true
+        selectedLocation = location
         refresh()
     }
 
@@ -50,6 +54,10 @@ class WeatherViewModel(
     }
 
     fun selectLocation(location: WeatherLocation) {
+        if (!hasStarted) {
+            start(location)
+            return
+        }
         if (location == selectedLocation) return
         selectedLocation = location
         _uiState.value = WeatherUiState.Loading

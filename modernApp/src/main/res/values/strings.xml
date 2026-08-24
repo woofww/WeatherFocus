@@ -21,4 +21,19 @@
     <string name="theme_paper">Paper</string>
     <string name="theme_atmosphere">Atmosphere</string>
     <string name="details_open_hint">Tap temperature for details</string>
+    <string name="current_location">Current location</string>
+    <string name="current_location_hint">Rounded coordinates are used for QWeather lookup</string>
+    <string name="location_permission_denied">Location permission was not granted.</string>
+    <string name="location_unavailable">Current location is unavailable. Check location services and try again.</string>
+    <string name="position_title">Position</string>
+    <string name="longitude">Longitude</string>
+    <string name="latitude">Latitude</string>
+    <string name="altitude">Altitude</string>
+    <string name="altitude_unavailable">Unavailable</string>
+    <string name="altitude_estimated">Altitude · pressure estimate</string>
+    <string name="daily_date_setting">Show dates in 7-day forecast</string>
+    <string name="daily_date_setting_hint">Display the calendar date below each weekday</string>
+    <string name="sun_title">Sun orbit</string>
+    <string name="sunrise">Sunrise</string>
+    <string name="sunset">Sunset</string>
 </resources>

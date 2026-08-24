@@ -87,7 +87,8 @@ track / focus / energy / precipitation / warning
 - `TemperatureTrack`：无坐标轴温度轨迹，当前点使用信号红，点按轨迹显示精确时刻；
 - `PrecipitationPulse`：用点阵高度、密度与透明度表达降水概率；
 - `DailyRangeRail`：在全周统一温标上展示每日高低温范围；
-- 后续 `SunOrbit` 与 `WindFocus` 继续复用轨道、焦点和能量色语义。
+- `SunOrbit`：依据日出、当前时刻和日落绘制半圆太阳轨迹；
+- 后续 `WindFocus` 继续复用轨道、焦点和能量色语义。
 
 图表必须提供 TalkBack 描述，颜色不能成为唯一状态编码，并支持减少动态效果。
 
@@ -188,6 +189,8 @@ Android 13+ 使用独立 monochrome layer 支持系统主题图标。三套 Laun
 - 动效优先使用 transform、alpha 和轻量 Canvas；
 - 避免无界粒子、模糊和持续高频刷新；
 - 在中低端真机上验证启动、滚动、耗电和触觉反馈。
+
+定位只在用户点按“当前位置”后请求前台权限。精确经纬度、海拔和定位精度不持久化、不上传；天气查询使用保留两位小数的经纬度发送给 QWeather。海拔仅在系统位置明确包含有效高度时展示。
 
 ## 9. 实现顺序
 
