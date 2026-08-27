@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.woof.weatherfocus.core.model.FeaturedLocations
 import com.woof.weatherfocus.core.model.WeatherLocation
 import com.woof.weatherfocus.core.model.WeatherSnapshot
+import com.woof.weatherfocus.core.settings.CityPreferences
 import com.woof.weatherfocus.data.weather.PreviewWeatherRepository
 import com.woof.weatherfocus.data.weather.WeatherRepository
 import kotlinx.coroutines.CancellationException
@@ -25,6 +26,7 @@ sealed interface WeatherUiState {
 
 class WeatherViewModel(
     private val repository: WeatherRepository = PreviewWeatherRepository(),
+    private val cityPreferences: CityPreferences? = null,
 ) : ViewModel() {
     val locations = FeaturedLocations.all
     private var selectedLocation = FeaturedLocations.default
@@ -33,10 +35,32 @@ class WeatherViewModel(
     private val _uiState = MutableStateFlow<WeatherUiState>(WeatherUiState.Loading)
     val uiState: StateFlow<WeatherUiState> = _uiState.asStateFlow()
 
+    private val _selectedLocationId = MutableStateFlow(FeaturedLocations.default.id)
+    val selectedLocationId: StateFlow<String> = _selectedLocationId.asStateFlow()
+
+    private val _favoriteIds = MutableStateFlow<Set<String>>(emptySet())
+    val favoriteIds: StateFlow<Set<String>> = _favoriteIds.asStateFlow()
+
+    private val _recentIds = MutableStateFlow<List<String>>(emptyList())
+    val recentIds: StateFlow<List<String>> = _recentIds.asStateFlow()
+
+    init {
+        cityPreferences?.let { preferences ->
+            viewModelScope.launch {
+                preferences.favoriteCityIds.collect { _favoriteIds.value = it }
+            }
+            viewModelScope.launch {
+                preferences.recentCityIds.collect { _recentIds.value = it }
+            }
+        }
+    }
+
     fun start(location: WeatherLocation = FeaturedLocations.default) {
         if (hasStarted) return
         hasStarted = true
         selectedLocation = location
+        _selectedLocationId.value = location.id
+        recordVisit(location)
         refresh()
     }
 
@@ -66,7 +90,31 @@ class WeatherViewModel(
         }
         if (location == selectedLocation) return
         selectedLocation = location
+        _selectedLocationId.value = location.id
         _uiState.value = WeatherUiState.Loading
+        recordVisit(location)
         refresh()
+    }
+
+    fun toggleFavorite(location: WeatherLocation) {
+        val next = if (location.id in _favoriteIds.value) {
+            _favoriteIds.value - location.id
+        } else {
+            _favoriteIds.value + location.id
+        }
+        _favoriteIds.value = next
+        viewModelScope.launch { cityPreferences?.setFavoriteCityIds(next) }
+    }
+
+    fun recordVisit(location: WeatherLocation) {
+        val next = (listOf(location.id) + _recentIds.value.filterNot { it == location.id })
+            .take(MAX_RECENT_CITIES)
+        if (next == _recentIds.value) return
+        _recentIds.value = next
+        viewModelScope.launch { cityPreferences?.setRecentCityIds(next) }
+    }
+
+    private companion object {
+        const val MAX_RECENT_CITIES = 8
     }
 }

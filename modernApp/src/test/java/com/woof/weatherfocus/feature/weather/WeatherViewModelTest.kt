@@ -3,11 +3,14 @@ package com.woof.weatherfocus.feature.weather
 import com.woof.weatherfocus.core.model.FeaturedLocations
 import com.woof.weatherfocus.core.model.WeatherLocation
 import com.woof.weatherfocus.core.model.WeatherSnapshot
+import com.woof.weatherfocus.core.settings.CityPreferences
 import com.woof.weatherfocus.data.weather.PreviewWeatherRepository
 import com.woof.weatherfocus.data.weather.WeatherRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -103,6 +106,51 @@ class WeatherViewModelTest {
         assertTrue(state is WeatherUiState.Content)
         assertEquals(second, (state as WeatherUiState.Content).weather)
     }
+    @Test
+    fun `toggle favorite adds then removes a city`() = runTest(dispatcher) {
+        val preferences = FakeCityPreferences()
+        val viewModel = WeatherViewModel(
+            repository = SuccessRepository(PreviewWeatherRepository().weatherFor(FeaturedLocations.default)),
+            cityPreferences = preferences,
+        )
+        val shanghai = FeaturedLocations.default
+
+        viewModel.toggleFavorite(shanghai)
+        advanceUntilIdle()
+        assertTrue(shanghai.id in viewModel.favoriteIds.value)
+        assertTrue(shanghai.id in preferences.favoriteCityIds.value)
+
+        viewModel.toggleFavorite(shanghai)
+        advanceUntilIdle()
+        assertTrue(shanghai.id !in viewModel.favoriteIds.value)
+        assertTrue(shanghai.id !in preferences.favoriteCityIds.value)
+    }
+
+    @Test
+    fun `selecting cities records recent visits in recency order`() = runTest(dispatcher) {
+        val preferences = FakeCityPreferences()
+        val viewModel = WeatherViewModel(
+            repository = SuccessRepository(PreviewWeatherRepository().weatherFor(FeaturedLocations.default)),
+            cityPreferences = preferences,
+        )
+        viewModel.start(FeaturedLocations.all[0])
+        advanceUntilIdle()
+        viewModel.selectLocation(FeaturedLocations.all[1])
+        advanceUntilIdle()
+        viewModel.selectLocation(FeaturedLocations.all[2])
+        advanceUntilIdle()
+        assertEquals(
+            listOf(FeaturedLocations.all[2].id, FeaturedLocations.all[1].id, FeaturedLocations.all[0].id),
+            viewModel.recentIds.value,
+        )
+
+        viewModel.selectLocation(FeaturedLocations.all[1])
+        advanceUntilIdle()
+        assertEquals(
+            listOf(FeaturedLocations.all[1].id, FeaturedLocations.all[2].id, FeaturedLocations.all[0].id),
+            viewModel.recentIds.value,
+        )
+    }
 
     private suspend fun snapshotFor(name: String): WeatherSnapshot =
         PreviewWeatherRepository().weatherFor(FeaturedLocations.default).copy(location = name)
@@ -134,5 +182,19 @@ private class GatedRepository : WeatherRepository {
         val result = CompletableDeferred<WeatherSnapshot>()
         calls += result
         return result.await()
+    }
+}
+
+private class FakeCityPreferences : CityPreferences {
+    override val favoriteCityIds = MutableStateFlow<Set<String>>(emptySet())
+    override val recentCityIds = MutableStateFlow<List<String>>(emptyList())
+
+
+    override suspend fun setFavoriteCityIds(ids: Set<String>) {
+        favoriteCityIds.value = ids
+    }
+
+    override suspend fun setRecentCityIds(ids: List<String>) {
+        recentCityIds.value = ids
     }
 }

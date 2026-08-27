@@ -1,11 +1,8 @@
 package com.woof.weatherfocus.feature.weather
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,12 +11,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -39,11 +34,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.woof.weatherfocus.R
+import com.woof.weatherfocus.core.format.formatTemperature
 import com.woof.weatherfocus.core.model.DailyForecast
 import com.woof.weatherfocus.core.model.HourlyForecast
 import com.woof.weatherfocus.core.model.WeatherSnapshot
 import com.woof.weatherfocus.core.model.AltitudeSource
-import com.woof.weatherfocus.ui.theme.WeatherFocusThemeStyle
+import com.woof.weatherfocus.core.settings.TemperatureUnit
 import com.woof.weatherfocus.ui.theme.WeatherFocusThemeTokens
 import java.time.LocalTime
 import java.util.Locale
@@ -55,10 +51,7 @@ import kotlin.math.sin
 @Composable
 fun WeatherDetailSheet(
     weather: WeatherSnapshot,
-    themeStyle: WeatherFocusThemeStyle,
-    onThemeSelected: (WeatherFocusThemeStyle) -> Unit,
-    showDailyDates: Boolean,
-    onShowDailyDatesChanged: (Boolean) -> Unit,
+    temperatureUnit: TemperatureUnit,
     onDismiss: () -> Unit,
 ) {
     val colors = WeatherFocusThemeTokens.colors
@@ -75,15 +68,13 @@ fun WeatherDetailSheet(
             item {
                 Text(stringResource(R.string.details_title), color = colors.secondaryText, fontSize = 12.sp, letterSpacing = 1.2.sp)
                 Spacer(Modifier.height(8.dp))
-                Text("${weather.temperature}°  ${weather.condition}", color = colors.primaryText, fontSize = 34.sp, fontWeight = FontWeight.Light)
+                Text("${formatTemperature(weather.temperature, temperatureUnit)}  ${weather.condition}", color = colors.primaryText, fontSize = 34.sp, fontWeight = FontWeight.Light)
                 Text(weather.summary, color = colors.secondaryText)
             }
             item { PositionAndSun(weather) }
-            item { TemperatureTrack(weather.hourly) }
+            item { TemperatureTrack(weather.hourly, temperatureUnit) }
             item { PrecipitationPulse(weather.hourly) }
-            item { DailyRangeRail(weather.daily) }
-            item { ThemeSelector(themeStyle, onThemeSelected) }
-            item { DateDisplaySetting(showDailyDates, onShowDailyDatesChanged) }
+            item { DailyRangeRail(weather.daily, temperatureUnit) }
         }
     }
 }
@@ -117,17 +108,6 @@ private fun PositionAndSun(weather: WeatherSnapshot) {
     }
 }
 
-@Composable
-private fun DateDisplaySetting(showDates: Boolean, onChanged: (Boolean) -> Unit) {
-    val colors = WeatherFocusThemeTokens.colors
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.daily_date_setting), color = colors.primaryText)
-            Text(stringResource(R.string.daily_date_setting_hint), color = colors.secondaryText, fontSize = 12.sp)
-        }
-        Switch(checked = showDates, onCheckedChange = onChanged)
-    }
-}
 
 @Composable
 private fun PositionValue(label: String, value: String, modifier: Modifier = Modifier) {
@@ -194,15 +174,15 @@ private fun String.toMinutes(): Int? = runCatching {
 }.getOrNull()
 
 @Composable
-private fun TemperatureTrack(hourly: List<HourlyForecast>) {
+private fun TemperatureTrack(hourly: List<HourlyForecast>, temperatureUnit: TemperatureUnit) {
     val colors = WeatherFocusThemeTokens.colors
     if (hourly.isEmpty()) return
     var selected by remember { mutableIntStateOf(0) }
     val item = hourly[selected.coerceIn(hourly.indices)]
     Column {
-        ChartTitle(stringResource(R.string.chart_temperature), "${item.time}  ${item.temperature}°")
+        ChartTitle(stringResource(R.string.chart_temperature), "${item.time}  ${formatTemperature(item.temperature, temperatureUnit)}")
         Spacer(Modifier.height(16.dp))
-        val description = hourly.joinToString { "${it.time} ${it.temperature}°" }
+        val description = hourly.joinToString { "${it.time} ${formatTemperature(it.temperature, temperatureUnit)}" }
         Canvas(
             Modifier.fillMaxWidth().height(150.dp)
                 .semantics { contentDescription = description }
@@ -267,19 +247,19 @@ private fun PrecipitationPulse(hourly: List<HourlyForecast>) {
 }
 
 @Composable
-private fun DailyRangeRail(daily: List<DailyForecast>) {
+private fun DailyRangeRail(daily: List<DailyForecast>, temperatureUnit: TemperatureUnit) {
     val colors = WeatherFocusThemeTokens.colors
     if (daily.isEmpty()) return
     val globalMin = daily.minOf { it.low }
     val globalMax = daily.maxOf { it.high }
     val range = (globalMax - globalMin).coerceAtLeast(1)
     Column {
-        ChartTitle(stringResource(R.string.chart_daily_range), "$globalMin° — $globalMax°")
+        ChartTitle(stringResource(R.string.chart_daily_range), "${formatTemperature(globalMin, temperatureUnit)} — ${formatTemperature(globalMax, temperatureUnit)}")
         Spacer(Modifier.height(12.dp))
         daily.forEach { day ->
             Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(day.day, color = colors.secondaryText, modifier = Modifier.weight(.28f), fontSize = 13.sp)
-                Canvas(Modifier.weight(.72f).height(20.dp).semantics { contentDescription = "${day.day} ${day.low}° ${day.high}°" }) {
+                Canvas(Modifier.weight(.72f).height(20.dp).semantics { contentDescription = "${day.day} ${formatTemperature(day.low, temperatureUnit)} ${formatTemperature(day.high, temperatureUnit)}" }) {
                     val y = center.y
                     drawLine(colors.track, Offset(0f, y), Offset(size.width, y), 4.dp.toPx(), StrokeCap.Round)
                     val start = size.width * (day.low - globalMin) / range
@@ -292,30 +272,6 @@ private fun DailyRangeRail(daily: List<DailyForecast>) {
     }
 }
 
-@Composable
-private fun ThemeSelector(selected: WeatherFocusThemeStyle, onSelect: (WeatherFocusThemeStyle) -> Unit) {
-    val colors = WeatherFocusThemeTokens.colors
-    Column {
-        Text(stringResource(R.string.theme_title), color = colors.secondaryText, fontSize = 12.sp, letterSpacing = 1.2.sp)
-        Spacer(Modifier.height(14.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-            WeatherFocusThemeStyle.entries.forEach { style ->
-                val label = when (style) {
-                    WeatherFocusThemeStyle.Focus -> stringResource(R.string.theme_focus)
-                    WeatherFocusThemeStyle.Paper -> stringResource(R.string.theme_paper)
-                    WeatherFocusThemeStyle.Atmosphere -> stringResource(R.string.theme_atmosphere)
-                }
-                Column(Modifier.clickable { onSelect(style) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(38.dp).background(themePreviewColor(style), CircleShape)) {
-                        if (style == selected) Box(Modifier.align(Alignment.Center).size(8.dp).background(colors.focus, CircleShape))
-                    }
-                    Spacer(Modifier.height(7.dp))
-                    Text(label, color = if (style == selected) colors.primaryText else colors.secondaryText, fontSize = 12.sp)
-                }
-            }
-        }
-    }
-}
 
 @Composable
 private fun ChartTitle(title: String, value: String) {
@@ -324,10 +280,4 @@ private fun ChartTitle(title: String, value: String) {
         Text(title, color = colors.secondaryText, fontSize = 12.sp, letterSpacing = 1.1.sp, modifier = Modifier.weight(1f))
         Text(value, color = colors.primaryText, fontSize = 13.sp)
     }
-}
-
-private fun themePreviewColor(style: WeatherFocusThemeStyle) = when (style) {
-    WeatherFocusThemeStyle.Focus -> androidx.compose.ui.graphics.Color(0xFF10100F)
-    WeatherFocusThemeStyle.Paper -> androidx.compose.ui.graphics.Color(0xFFF2F0E9)
-    WeatherFocusThemeStyle.Atmosphere -> androidx.compose.ui.graphics.Color(0xFF1A3242)
 }

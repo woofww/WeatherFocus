@@ -5,6 +5,7 @@ import com.woof.weatherfocus.core.model.HourlyForecast
 import com.woof.weatherfocus.core.model.WeatherAlert
 import com.woof.weatherfocus.core.model.WeatherCondition
 import com.woof.weatherfocus.core.model.WeatherMetric
+import com.woof.weatherfocus.core.model.WeatherMetricType
 import com.woof.weatherfocus.core.model.WeatherSnapshot
 import com.woof.weatherfocus.core.model.WeatherLocation
 import kotlinx.coroutines.delay
@@ -33,10 +34,10 @@ class PreviewWeatherRepository : WeatherRepository {
             sunrise = "05:26",
             sunset = "18:24",
             metrics = listOf(
-                WeatherMetric("体感", "29°"),
-                WeatherMetric("湿度", "68%"),
-                WeatherMetric("东南风", "3 级"),
-                WeatherMetric("空气", "优 32"),
+                WeatherMetric(WeatherMetricType.FeelsLike, "体感", "29°"),
+                WeatherMetric(WeatherMetricType.Humidity, "湿度", "68%"),
+                WeatherMetric(WeatherMetricType.Wind, "东南风", "3 级"),
+                WeatherMetric(WeatherMetricType.Air, "空气", "优 32"),
             ),
             hourly = listOf(
                 HourlyForecast("现在", 27, WeatherCondition.Sunny, 0),

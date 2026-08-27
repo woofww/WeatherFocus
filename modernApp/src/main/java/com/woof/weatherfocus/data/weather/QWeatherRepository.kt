@@ -4,6 +4,7 @@ import com.woof.weatherfocus.core.model.DailyForecast
 import com.woof.weatherfocus.core.model.HourlyForecast
 import com.woof.weatherfocus.core.model.WeatherCondition
 import com.woof.weatherfocus.core.model.WeatherMetric
+import com.woof.weatherfocus.core.model.WeatherMetricType
 import com.woof.weatherfocus.core.model.WeatherSnapshot
 import com.woof.weatherfocus.core.model.WeatherLocation
 import java.io.IOException
@@ -21,10 +22,10 @@ import org.json.JSONObject
 class QWeatherRepository(
     apiHost: String,
     private val apiKey: String,
+    private val language: String = defaultQWeatherLanguage(),
 ) : WeatherRepository {
     private val baseUrl = "https://${apiHost.trim().removePrefix("https://").trimEnd('/')}"
-    private val isChinese = Locale.getDefault().language == Locale.CHINESE.language
-    private val language = if (isChinese) "zh-hans" else "en"
+    private val isChinese = language.startsWith("zh", ignoreCase = true)
 
     override suspend fun weatherFor(location: WeatherLocation): WeatherSnapshot = coroutineScope {
         val nowRequest = async { getJson("/v7/weather/now?location=${location.id}&lang=$language") }
@@ -132,10 +133,10 @@ class QWeatherRepository(
                 "${today.getString("textDay")} today, ${today.getString("windDirDay")} at force ${today.getString("windScaleDay")}.",
             ),
             metrics = listOf(
-                WeatherMetric(localized("体感", "Feels like"), "${now.getString("feelsLike")}°"),
-                WeatherMetric(localized("湿度", "Humidity"), "${now.getString("humidity")}%"),
-                WeatherMetric(now.getString("windDir"), localized("${now.getString("windScale")} 级", "Force ${now.getString("windScale")}")),
-                WeatherMetric(localized("能见度", "Visibility"), "${now.getString("vis")} km"),
+                WeatherMetric(WeatherMetricType.FeelsLike, localized("体感", "Feels like"), "${now.getString("feelsLike")}°"),
+                WeatherMetric(WeatherMetricType.Humidity, localized("湿度", "Humidity"), "${now.getString("humidity")}%"),
+                WeatherMetric(WeatherMetricType.Wind, now.getString("windDir"), localized("${now.getString("windScale")} 级", "Force ${now.getString("windScale")}")),
+                WeatherMetric(WeatherMetricType.Visibility, localized("能见度", "Visibility"), "${now.getString("vis")} km"),
             ),
             hourly = hourly,
             daily = daily,
@@ -180,5 +181,8 @@ class QWeatherRepository(
     private companion object {
         const val CONNECT_TIMEOUT_MS = 8_000
         const val READ_TIMEOUT_MS = 10_000
+
+        fun defaultQWeatherLanguage(): String =
+            if (Locale.getDefault().language == Locale.CHINESE.language) "zh-hans" else "en"
     }
 }

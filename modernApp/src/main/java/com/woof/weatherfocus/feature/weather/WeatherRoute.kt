@@ -13,6 +13,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.woof.weatherfocus.R
+import com.woof.weatherfocus.core.launcher.LauncherIcon
+import com.woof.weatherfocus.core.settings.CityPreferences
+import com.woof.weatherfocus.core.settings.LanguageSetting
+import com.woof.weatherfocus.core.settings.TemperatureUnit
 import com.woof.weatherfocus.data.location.DeviceLocationProvider
 import com.woof.weatherfocus.data.weather.PreviewWeatherRepository
 import com.woof.weatherfocus.data.weather.WeatherRepository
@@ -22,13 +26,21 @@ import kotlinx.coroutines.launch
 @Composable
 fun WeatherRoute(
     repository: WeatherRepository = PreviewWeatherRepository(),
-    themeStyle: WeatherFocusThemeStyle = WeatherFocusThemeStyle.Focus,
+    settings: WeatherSettings = WeatherSettings(),
     onThemeSelected: (WeatherFocusThemeStyle) -> Unit = {},
-    showDailyDates: Boolean = true,
+    onTemperatureUnitSelected: (TemperatureUnit) -> Unit = {},
+    onLanguageSelected: (LanguageSetting) -> Unit = {},
+    onLauncherIconSelected: (LauncherIcon) -> Unit = {},
     onShowDailyDatesChanged: (Boolean) -> Unit = {},
-    viewModel: WeatherViewModel = viewModel { WeatherViewModel(repository) },
+    cityPreferences: CityPreferences? = null,
+    viewModel: WeatherViewModel = viewModel {
+        WeatherViewModel(repository, cityPreferences)
+    },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val selectedLocationId by viewModel.selectedLocationId.collectAsStateWithLifecycle()
+    val favoriteIds by viewModel.favoriteIds.collectAsStateWithLifecycle()
+    val recentIds by viewModel.recentIds.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val locationProvider = remember(context) { DeviceLocationProvider(context) }
     val scope = rememberCoroutineScope()
@@ -62,12 +74,18 @@ fun WeatherRoute(
     }
     WeatherScreen(
         uiState = uiState,
-        themeStyle = themeStyle,
+        selectedLocationId = selectedLocationId,
+        favoriteIds = favoriteIds,
+        recentIds = recentIds,
+        settings = settings,
         onThemeSelected = onThemeSelected,
+        onTemperatureUnitSelected = onTemperatureUnitSelected,
+        onLanguageSelected = onLanguageSelected,
+        onLauncherIconSelected = onLauncherIconSelected,
+        onShowDailyDatesChanged = onShowDailyDatesChanged,
+        onToggleFavorite = viewModel::toggleFavorite,
         onRefresh = viewModel::refresh,
         onSelectLocation = viewModel::selectLocation,
         onRequestCurrentLocation = requestCurrentLocation,
-        showDailyDates = showDailyDates,
-        onShowDailyDatesChanged = onShowDailyDatesChanged,
     )
 }

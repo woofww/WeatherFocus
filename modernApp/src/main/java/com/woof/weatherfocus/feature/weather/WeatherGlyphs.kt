@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.woof.weatherfocus.core.model.WeatherCondition
+import com.woof.weatherfocus.ui.motion.isReduceMotionEnabled
 import com.woof.weatherfocus.ui.theme.WeatherFocusThemeTokens
 import kotlin.math.sin
 import kotlinx.coroutines.launch
@@ -29,15 +30,21 @@ import kotlinx.coroutines.launch
 internal fun WeatherGlyph(condition: WeatherCondition, modifier: Modifier = Modifier) {
     val colors = WeatherFocusThemeTokens.colors
     val moonPath = remember { PathParser().parsePathString(MOON_PATH_DATA).toPath() }
-    val phase = remember(condition) { Animatable(0f) }
+    val reduceMotion = isReduceMotionEnabled()
+    val phase = remember(condition, reduceMotion) { Animatable(if (reduceMotion) 1f else 0f) }
     val scope = rememberCoroutineScope()
     val play: () -> Unit = {
-        scope.launch {
-            phase.snapTo(0f)
-            phase.animateTo(1f, tween(1100, easing = FastOutSlowInEasing))
+        if (!reduceMotion) {
+            scope.launch {
+                phase.snapTo(0f)
+                phase.animateTo(1f, tween(1100, easing = FastOutSlowInEasing))
+            }
         }
     }
-    LaunchedEffect(condition) { phase.animateTo(1f, tween(1100, easing = FastOutSlowInEasing)) }
+    LaunchedEffect(condition, reduceMotion) {
+        if (reduceMotion) phase.snapTo(1f)
+        else phase.animateTo(1f, tween(1100, easing = FastOutSlowInEasing))
+    }
     Canvas(modifier.clickable(onClick = play).semantics { contentDescription = condition.name }) {
         val unit = size.minDimension
         val progress = phase.value

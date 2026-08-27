@@ -16,6 +16,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+enum class WeatherFocusThemeStyle { Focus, Paper, Atmosphere }
+
 val FocusBlack = Color(0xFF10100F)
 val WarmPaper = Color(0xFFF1F0EA)
 val SignalRed = Color(0xFFE44C3B)

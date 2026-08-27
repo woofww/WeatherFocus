@@ -13,17 +13,24 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import com.woof.weatherfocus.ui.motion.isReduceMotionEnabled
 import com.woof.weatherfocus.ui.theme.WeatherFocusThemeTokens
 
 @Composable
 internal fun FocusRing(modifier: Modifier = Modifier, active: Boolean) {
     val colors = WeatherFocusThemeTokens.colors
-    val transition = rememberInfiniteTransition(label = "focus-motion")
-    val phase by transition.animateFloat(
-        0f, 360f,
-        infiniteRepeatable(tween(if (active) 4200 else 9000), RepeatMode.Restart),
-        label = "ring-phase",
-    )
+    val reduceMotion = isReduceMotionEnabled()
+    val phase = if (reduceMotion) {
+        0f
+    } else {
+        val transition = rememberInfiniteTransition(label = "focus-motion")
+        val value by transition.animateFloat(
+            0f, 360f,
+            infiniteRepeatable(tween(if (active) 4200 else 9000), RepeatMode.Restart),
+            label = "ring-phase",
+        )
+        value
+    }
     Canvas(modifier) {
         val stroke = size.minDimension * .035f
         val radius = (size.minDimension - stroke * 3) / 2f

@@ -65,7 +65,13 @@ data class WeatherSnapshot(
     val alert: WeatherAlert?,
 )
 
-data class WeatherMetric(val label: String, val value: String)
+enum class WeatherMetricType { FeelsLike, Humidity, Wind, Visibility, Air }
+
+data class WeatherMetric(
+    val type: WeatherMetricType,
+    val label: String,
+    val value: String,
+)
 
 data class HourlyForecast(
     val time: String,
