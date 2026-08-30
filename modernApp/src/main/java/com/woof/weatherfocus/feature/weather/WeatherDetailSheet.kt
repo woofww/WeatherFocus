@@ -118,6 +118,21 @@ private fun MetricGrid(weather: WeatherSnapshot, temperatureUnit: TemperatureUni
             stringResource(R.string.metric_precipitation) to
                 "${weather.hourly.maxOfOrNull { it.precipitation } ?: 0}%",
         )
+        weather.pressureHpa?.let {
+            add(stringResource(R.string.metric_pressure) to "${it.roundToInt()} hPa")
+        }
+        weather.dewPointCelsius?.let {
+            add(stringResource(R.string.metric_dew_point) to formatTemperature(it.roundToInt(), temperatureUnit))
+        }
+        weather.precipMm?.let {
+            add(stringResource(R.string.metric_precip_now) to "${it} mm")
+        }
+        weather.windSpeedKmh?.let {
+            add(stringResource(R.string.metric_wind_speed) to "${it.roundToInt()} km/h")
+        }
+        weather.cloudPercent?.let {
+            add(stringResource(R.string.metric_cloud) to "$it%")
+        }
         weather.longitude?.let {
             add(stringResource(R.string.longitude) to String.format(Locale.getDefault(), "%.4f°", it))
         }

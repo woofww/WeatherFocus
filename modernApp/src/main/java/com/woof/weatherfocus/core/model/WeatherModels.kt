@@ -63,6 +63,11 @@ data class WeatherSnapshot(
     val hourly: List<HourlyForecast>,
     val daily: List<DailyForecast>,
     val alert: WeatherAlert?,
+    val pressureHpa: Double? = null,
+    val dewPointCelsius: Double? = null,
+    val precipMm: Double? = null,
+    val windSpeedKmh: Double? = null,
+    val cloudPercent: Int? = null,
 )
 
 enum class WeatherMetricType { FeelsLike, Humidity, Wind, Visibility, Air }

@@ -62,6 +62,11 @@
     <string name="metric_visibility">能见度</string>
     <string name="metric_air">空气</string>
     <string name="metric_precipitation">降水</string>
+    <string name="metric_pressure">气压</string>
+    <string name="metric_dew_point">露点</string>
+    <string name="metric_precip_now">实时降水</string>
+    <string name="metric_wind_speed">风速</string>
+    <string name="metric_cloud">云量</string>
     <string name="metric_feels_like_short">体感</string>
     <string name="metric_humidity_short">湿度</string>
     <string name="metric_wind_short">风</string>

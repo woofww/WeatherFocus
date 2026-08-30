@@ -159,6 +159,11 @@ class QWeatherRepository(
             hourly = hourly,
             daily = daily,
             alert = null,
+            pressureHpa = now.optString("pressure").toDoubleOrNull(),
+            dewPointCelsius = now.optString("dew").toDoubleOrNull(),
+            precipMm = now.optString("precip").toDoubleOrNull(),
+            windSpeedKmh = now.optString("windSpeed").toDoubleOrNull(),
+            cloudPercent = now.optString("cloud").toIntOrNull(),
         )
     }
 

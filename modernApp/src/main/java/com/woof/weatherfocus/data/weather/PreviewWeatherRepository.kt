@@ -83,6 +83,11 @@ class PreviewWeatherRepository : WeatherRepository {
                 title = "傍晚留意短时阵雨",
                 detail = "预计 18:00 左右降水概率升至 45%，出门建议带伞。",
             ),
+            pressureHpa = 1012.0,
+            dewPointCelsius = 21.0,
+            precipMm = 0.0,
+            windSpeedKmh = 12.0,
+            cloudPercent = 30,
         )
     }
 }
