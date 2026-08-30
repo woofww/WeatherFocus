@@ -19,15 +19,28 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
+/** Maximum hourly points rendered from the 24h endpoint (WF-003). */
+const val QWEATHER_MAX_HOURLY = 24
+const val QWEATHER_MAX_DAILY = 7
+
+/** Bounds an available hourly count into [0, QWEATHER_MAX_HOURLY]; extracted for testing. */
+fun cappedHourlyCount(available: Int): Int = available.coerceIn(0, QWEATHER_MAX_HOURLY)
+
+/**
+ * QWeather-backed repository. The language tag is resolved per request through
+ * [languageProvider], so switching the app language takes effect on the next
+ * refresh without recreating the repository or losing the ViewModel (WF-002).
+ */
 class QWeatherRepository(
     apiHost: String,
     private val apiKey: String,
-    private val language: String = defaultQWeatherLanguage(),
+    private val languageProvider: suspend () -> String = ::defaultQWeatherLanguage,
 ) : WeatherRepository {
     private val baseUrl = "https://${apiHost.trim().removePrefix("https://").trimEnd('/')}"
-    private val isChinese = language.startsWith("zh", ignoreCase = true)
 
     override suspend fun weatherFor(location: WeatherLocation): WeatherSnapshot = coroutineScope {
+        val language = languageProvider()
+        val isChinese = language.startsWith("zh", ignoreCase = true)
         val nowRequest = async { getJson("/v7/weather/now?location=${location.id}&lang=$language") }
         val hourlyRequest = async { getJson("/v7/weather/24h?location=${location.id}&lang=$language") }
         val dailyRequest = async { getJson("/v7/weather/7d?location=${location.id}&lang=$language") }
@@ -37,6 +50,7 @@ class QWeatherRepository(
             hourlyResponse = hourlyRequest.await(),
             dailyResponse = dailyRequest.await(),
             location = location,
+            isChinese = isChinese,
         )
     }
 
@@ -69,6 +83,7 @@ class QWeatherRepository(
         hourlyResponse: JSONObject,
         dailyResponse: JSONObject,
         location: WeatherLocation,
+        isChinese: Boolean,
     ): WeatherSnapshot {
         val now = nowResponse.getJSONObject("now")
         val dailyJson = dailyResponse.getJSONArray("daily")
@@ -76,11 +91,11 @@ class QWeatherRepository(
         val hourlyJson = hourlyResponse.getJSONArray("hourly")
 
         val hourly = buildList {
-            for (index in 0 until minOf(hourlyJson.length(), 12)) {
+            for (index in 0 until cappedHourlyCount(hourlyJson.length())) {
                 val item = hourlyJson.getJSONObject(index)
                 add(
                     HourlyForecast(
-                        time = if (index == 0) localized("现在", "Now") else formatHour(item.getString("fxTime")),
+                        time = if (index == 0) localized("现在", "Now", isChinese) else formatHour(item.getString("fxTime"), isChinese),
                         temperature = item.getString("temp").toInt(),
                         condition = conditionFromIcon(item.getString("icon")),
                         precipitation = item.optString("pop", "0").toIntOrNull() ?: 0,
@@ -90,12 +105,12 @@ class QWeatherRepository(
         }
 
         val daily = buildList {
-            for (index in 0 until minOf(dailyJson.length(), 7)) {
+            for (index in 0 until minOf(dailyJson.length(), QWEATHER_MAX_DAILY)) {
                 val item = dailyJson.getJSONObject(index)
                 add(
                     DailyForecast(
-                        day = formatDay(item.getString("fxDate"), index),
-                        date = formatDate(item.getString("fxDate")),
+                        day = formatDay(item.getString("fxDate"), index, isChinese),
+                        date = formatDate(item.getString("fxDate"), isChinese),
                         condition = conditionFromIcon(item.getString("iconDay")),
                         high = item.getString("tempMax").toInt(),
                         low = item.getString("tempMin").toInt(),
@@ -108,8 +123,9 @@ class QWeatherRepository(
         return WeatherSnapshot(
             location = location.displayName(),
             updatedAt = localized(
-                "${formatHour(nowResponse.getString("updateTime"))} 更新",
-                "Updated ${formatHour(nowResponse.getString("updateTime"))}",
+                "${formatHour(nowResponse.getString("updateTime"), isChinese)} 更新",
+                "Updated ${formatHour(nowResponse.getString("updateTime"), isChinese)}",
+                isChinese,
             ),
             temperature = now.getString("temp").toInt(),
             feelsLike = now.getString("feelsLike").toInt(),
@@ -127,16 +143,18 @@ class QWeatherRepository(
                 localized(
                     "${it.time} 降水概率约 ${it.precipitation}%，外出记得带伞。",
                     "Around ${it.time}, rain probability reaches ${it.precipitation}%.",
+                    isChinese,
                 )
             } ?: localized(
                 "今天 ${today.getString("textDay")}，${today.getString("windDirDay")} ${today.getString("windScaleDay")} 级。",
                 "${today.getString("textDay")} today, ${today.getString("windDirDay")} at force ${today.getString("windScaleDay")}.",
+                isChinese,
             ),
             metrics = listOf(
-                WeatherMetric(WeatherMetricType.FeelsLike, localized("体感", "Feels like"), "${now.getString("feelsLike")}°"),
-                WeatherMetric(WeatherMetricType.Humidity, localized("湿度", "Humidity"), "${now.getString("humidity")}%"),
-                WeatherMetric(WeatherMetricType.Wind, now.getString("windDir"), localized("${now.getString("windScale")} 级", "Force ${now.getString("windScale")}")),
-                WeatherMetric(WeatherMetricType.Visibility, localized("能见度", "Visibility"), "${now.getString("vis")} km"),
+                WeatherMetric(WeatherMetricType.FeelsLike, localized("体感", "Feels like", isChinese), "${now.getString("feelsLike")}°"),
+                WeatherMetric(WeatherMetricType.Humidity, localized("湿度", "Humidity", isChinese), "${now.getString("humidity")}%"),
+                WeatherMetric(WeatherMetricType.Wind, now.getString("windDir"), localized("${now.getString("windScale")} 级", "Force ${now.getString("windScale")}", isChinese)),
+                WeatherMetric(WeatherMetricType.Visibility, localized("能见度", "Visibility", isChinese), "${now.getString("vis")} km"),
             ),
             hourly = hourly,
             daily = daily,
@@ -144,13 +162,13 @@ class QWeatherRepository(
         )
     }
 
-    private fun formatHour(value: String): String = runCatching {
+    private fun formatHour(value: String, isChinese: Boolean): String = runCatching {
         OffsetDateTime.parse(value).format(DateTimeFormatter.ofPattern("HH:mm"))
-    }.getOrDefault(localized("刚刚", "Now"))
+    }.getOrDefault(localized("刚刚", "Now", isChinese))
 
-    private fun formatDay(value: String, index: Int): String {
-        if (index == 0) return localized("今天", "Today")
-        if (index == 1) return localized("明天", "Tomorrow")
+    private fun formatDay(value: String, index: Int, isChinese: Boolean): String {
+        if (index == 0) return localized("今天", "Today", isChinese)
+        if (index == 1) return localized("明天", "Tomorrow", isChinese)
         return runCatching {
             java.time.LocalDate.parse(value).dayOfWeek.getDisplayName(
                 java.time.format.TextStyle.SHORT,
@@ -159,11 +177,12 @@ class QWeatherRepository(
         }.getOrDefault(value.takeLast(5))
     }
 
-    private fun formatDate(value: String): String = runCatching {
+    private fun formatDate(value: String, isChinese: Boolean): String = runCatching {
         java.time.LocalDate.parse(value).format(DateTimeFormatter.ofPattern(if (isChinese) "M月d日" else "MMM d"))
     }.getOrDefault(value.takeLast(5))
 
-    private fun localized(chinese: String, english: String) = if (isChinese) chinese else english
+    private fun localized(chinese: String, english: String, isChinese: Boolean) =
+        if (isChinese) chinese else english
 
     private fun conditionFromIcon(icon: String): WeatherCondition = when (icon.toIntOrNull()) {
         100 -> WeatherCondition.Sunny

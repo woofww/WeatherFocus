@@ -24,8 +24,10 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import com.woof.weatherfocus.R
 import com.woof.weatherfocus.core.model.WeatherCondition
 import com.woof.weatherfocus.ui.motion.isReduceMotionEnabled
 import com.woof.weatherfocus.ui.theme.WeatherFocusThemeTokens
@@ -62,6 +64,7 @@ internal fun WeatherGlyph(condition: WeatherCondition, modifier: Modifier = Modi
     } else {
         1f
     }
+    val description = conditionLabel(condition)
     Canvas(
         Modifier
             .graphicsLayer {
@@ -70,7 +73,7 @@ internal fun WeatherGlyph(condition: WeatherCondition, modifier: Modifier = Modi
             }
             .then(modifier)
             .clickable(onClick = play)
-            .semantics { contentDescription = condition.name },
+            .semantics { contentDescription = description },
     ) {
         val unit = size.minDimension
         val progress = phase.value
@@ -123,7 +126,8 @@ internal fun WeatherGlyph(condition: WeatherCondition, modifier: Modifier = Modi
 internal fun MiniWeatherGlyph(condition: WeatherCondition, modifier: Modifier = Modifier, active: Boolean = false) {
     val colors = WeatherFocusThemeTokens.colors
     val moonPath = remember { PathParser().parsePathString(MOON_PATH_DATA).toPath() }
-    Canvas(modifier.semantics { contentDescription = condition.name }) {
+    val description = conditionLabel(condition)
+    Canvas(modifier.semantics { contentDescription = description }) {
         val u = size.minDimension
         val ink = if (active) colors.focus else colors.primaryText.copy(alpha = .72f)
         val thin = u * .09f
@@ -187,6 +191,19 @@ internal fun MiniWeatherGlyph(condition: WeatherCondition, modifier: Modifier = 
             }
         }
     }
+}
+
+@Composable
+private fun conditionLabel(condition: WeatherCondition): String = when (condition) {
+    WeatherCondition.Sunny -> stringResource(R.string.condition_sunny)
+    WeatherCondition.ClearNight -> stringResource(R.string.condition_clear_night)
+    WeatherCondition.PartlyCloudy -> stringResource(R.string.condition_partly_cloudy)
+    WeatherCondition.Cloudy -> stringResource(R.string.condition_cloudy)
+    WeatherCondition.Rain -> stringResource(R.string.condition_rain)
+    WeatherCondition.Thunder -> stringResource(R.string.condition_thunder)
+    WeatherCondition.Snow -> stringResource(R.string.condition_snow)
+    WeatherCondition.Fog -> stringResource(R.string.condition_fog)
+    WeatherCondition.Sand -> stringResource(R.string.condition_sand)
 }
 
 private const val MOON_PATH_DATA = "M21,12.79A9,9 0,1 1,11.21 3A7,7 0,0 0,21 12.79Z"

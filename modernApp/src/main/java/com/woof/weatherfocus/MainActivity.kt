@@ -61,14 +61,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val appPreferences = AppPreferences(applicationContext)
-        val initialLanguage = runBlocking { appPreferences.language.first() }
         val repository = if (
             BuildConfig.QWEATHER_API_HOST.isNotBlank() && BuildConfig.QWEATHER_API_KEY.isNotBlank()
         ) {
             QWeatherRepository(
                 apiHost = BuildConfig.QWEATHER_API_HOST,
                 apiKey = BuildConfig.QWEATHER_API_KEY,
-                language = initialLanguage.qweatherLang(),
+                languageProvider = { appPreferences.language.first().qweatherLang() },
             )
         } else {
             PreviewWeatherRepository()
@@ -98,7 +97,7 @@ class MainActivity : ComponentActivity() {
             )
             Crossfade(
                 targetState = themeStyle,
-                animationSpec = tween(if (reduceMotion) 120 else 260),
+                animationSpec = tween(if (reduceMotion) 0 else 260),
                 label = "theme-crossfade",
             ) { style ->
                 WeatherFocusTheme(style = style) {
@@ -116,6 +115,7 @@ class MainActivity : ComponentActivity() {
                         onLauncherIconSelected = { scope.launch { appPreferences.setLauncherIcon(it) } },
                         onShowDailyDatesChanged = { scope.launch { appPreferences.setShowDailyDates(it) } },
                         cityPreferences = appPreferences,
+                        language = appPreferences.language,
                     )
                 }
             }

@@ -623,7 +623,8 @@ private fun HourlyTimeline(hourly: List<HourlyForecast>, temperatureUnit: Temper
                         val range = (max - min).coerceAtLeast(1)
                         val top = 6.dp.toPx()
                         val bottom = size.height - 6.dp.toPx()
-                        fun xFor(index: Int): Float = startPad + index * (w + gap)
+                        // Align the curve point with the center of each 44dp HourPoint (WF-016).
+                        fun xFor(index: Int): Float = startPad + index * (w + gap) + w / 2f
                         fun yFor(temp: Int): Float = bottom - (temp - min).toFloat() / range * (bottom - top)
                         val curve = Path().apply {
                             hourly.indices.forEach { index ->

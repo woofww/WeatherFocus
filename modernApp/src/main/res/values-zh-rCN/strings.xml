@@ -70,4 +70,13 @@
     <string name="day_detail_range">每日温区</string>
     <string name="day_detail_high">最高</string>
     <string name="day_detail_low">最低</string>
+    <string name="condition_sunny">晴</string>
+    <string name="condition_clear_night">夜间晴</string>
+    <string name="condition_partly_cloudy">晴间多云</string>
+    <string name="condition_cloudy">阴</string>
+    <string name="condition_rain">雨</string>
+    <string name="condition_thunder">雷阵雨</string>
+    <string name="condition_snow">雪</string>
+    <string name="condition_fog">雾</string>
+    <string name="condition_sand">沙尘</string>
 </resources>

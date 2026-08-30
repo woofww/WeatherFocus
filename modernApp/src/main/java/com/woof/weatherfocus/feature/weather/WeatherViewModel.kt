@@ -6,13 +6,16 @@ import com.woof.weatherfocus.core.model.FeaturedLocations
 import com.woof.weatherfocus.core.model.WeatherLocation
 import com.woof.weatherfocus.core.model.WeatherSnapshot
 import com.woof.weatherfocus.core.settings.CityPreferences
+import com.woof.weatherfocus.core.settings.LanguageSetting
 import com.woof.weatherfocus.data.weather.PreviewWeatherRepository
 import com.woof.weatherfocus.data.weather.WeatherRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 sealed interface WeatherUiState {
@@ -27,6 +30,7 @@ sealed interface WeatherUiState {
 class WeatherViewModel(
     private val repository: WeatherRepository = PreviewWeatherRepository(),
     private val cityPreferences: CityPreferences? = null,
+    private val language: Flow<LanguageSetting>? = null,
 ) : ViewModel() {
     val locations = FeaturedLocations.all
     private var selectedLocation = FeaturedLocations.default
@@ -51,6 +55,16 @@ class WeatherViewModel(
             }
             viewModelScope.launch {
                 preferences.recentCityIds.collect { _recentIds.value = it }
+            }
+        }
+        // When the app language changes, reload weather so QWeather lang takes
+        // effect on the next request (WF-002). The first emission is skipped to
+        // avoid a redundant initial refresh.
+        language?.let { languageFlow ->
+            viewModelScope.launch {
+                languageFlow.drop(1).collect {
+                    if (hasStarted) refresh()
+                }
             }
         }
     }

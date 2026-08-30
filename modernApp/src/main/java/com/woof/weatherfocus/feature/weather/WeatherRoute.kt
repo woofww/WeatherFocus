@@ -21,6 +21,7 @@ import com.woof.weatherfocus.data.location.DeviceLocationProvider
 import com.woof.weatherfocus.data.weather.PreviewWeatherRepository
 import com.woof.weatherfocus.data.weather.WeatherRepository
 import com.woof.weatherfocus.ui.theme.WeatherFocusThemeStyle
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 @Composable
@@ -33,8 +34,9 @@ fun WeatherRoute(
     onLauncherIconSelected: (LauncherIcon) -> Unit = {},
     onShowDailyDatesChanged: (Boolean) -> Unit = {},
     cityPreferences: CityPreferences? = null,
+    language: Flow<LanguageSetting>? = null,
     viewModel: WeatherViewModel = viewModel {
-        WeatherViewModel(repository, cityPreferences)
+        WeatherViewModel(repository, cityPreferences, language)
     },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()

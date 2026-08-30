@@ -4,6 +4,7 @@ import com.woof.weatherfocus.core.model.FeaturedLocations
 import com.woof.weatherfocus.core.model.WeatherLocation
 import com.woof.weatherfocus.core.model.WeatherSnapshot
 import com.woof.weatherfocus.core.settings.CityPreferences
+import com.woof.weatherfocus.core.settings.LanguageSetting
 import com.woof.weatherfocus.data.weather.PreviewWeatherRepository
 import com.woof.weatherfocus.data.weather.WeatherRepository
 import kotlinx.coroutines.CompletableDeferred
@@ -152,6 +153,20 @@ class WeatherViewModelTest {
         )
     }
 
+    @Test
+    fun `language change reloads weather through the repository`() = runTest(dispatcher) {
+        val language = MutableStateFlow(LanguageSetting.FollowSystem)
+        val repository = CountingRepository(PreviewWeatherRepository().weatherFor(FeaturedLocations.default))
+        val viewModel = WeatherViewModel(repository = repository, language = language)
+        viewModel.start(FeaturedLocations.default)
+        advanceUntilIdle()
+        assertEquals(1, repository.calls)
+
+        language.value = LanguageSetting.English
+        advanceUntilIdle()
+        assertEquals(2, repository.calls)
+    }
+
     private suspend fun snapshotFor(name: String): WeatherSnapshot =
         PreviewWeatherRepository().weatherFor(FeaturedLocations.default).copy(location = name)
 }
@@ -196,5 +211,17 @@ private class FakeCityPreferences : CityPreferences {
 
     override suspend fun setRecentCityIds(ids: List<String>) {
         recentCityIds.value = ids
+    }
+}
+
+private class CountingRepository(
+    private val snapshot: WeatherSnapshot,
+) : WeatherRepository {
+    var calls = 0
+        private set
+
+    override suspend fun weatherFor(location: WeatherLocation): WeatherSnapshot {
+        calls++
+        return snapshot
     }
 }

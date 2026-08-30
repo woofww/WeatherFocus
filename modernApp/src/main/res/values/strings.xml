@@ -69,4 +69,13 @@
     <string name="day_detail_range">Daily range</string>
     <string name="day_detail_high">High</string>
     <string name="day_detail_low">Low</string>
+    <string name="condition_sunny">Sunny</string>
+    <string name="condition_clear_night">Clear night</string>
+    <string name="condition_partly_cloudy">Partly cloudy</string>
+    <string name="condition_cloudy">Cloudy</string>
+    <string name="condition_rain">Rain</string>
+    <string name="condition_thunder">Thunderstorm</string>
+    <string name="condition_snow">Snow</string>
+    <string name="condition_fog">Fog</string>
+    <string name="condition_sand">Sandstorm</string>
 </resources>
