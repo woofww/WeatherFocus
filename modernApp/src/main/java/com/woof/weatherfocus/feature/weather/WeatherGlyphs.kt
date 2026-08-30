@@ -2,11 +2,16 @@ package com.woof.weatherfocus.feature.weather
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -16,6 +21,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.semantics.contentDescription
@@ -45,7 +51,27 @@ internal fun WeatherGlyph(condition: WeatherCondition, modifier: Modifier = Modi
         if (reduceMotion) phase.snapTo(1f)
         else phase.animateTo(1f, tween(1100, easing = FastOutSlowInEasing))
     }
-    Canvas(modifier.clickable(onClick = play).semantics { contentDescription = condition.name }) {
+    val breathe = if (!reduceMotion && (condition == WeatherCondition.Sunny || condition == WeatherCondition.PartlyCloudy)) {
+        val transition = rememberInfiniteTransition(label = "glyph-breathe")
+        val value by transition.animateFloat(
+            1f, 1.012f,
+            infiniteRepeatable(tween(2600), RepeatMode.Reverse),
+            label = "glyph-scale",
+        )
+        value
+    } else {
+        1f
+    }
+    Canvas(
+        Modifier
+            .graphicsLayer {
+                scaleX = breathe
+                scaleY = breathe
+            }
+            .then(modifier)
+            .clickable(onClick = play)
+            .semantics { contentDescription = condition.name },
+    ) {
         val unit = size.minDimension
         val progress = phase.value
         val drift = sin(progress * Math.PI * 2).toFloat() * unit * .035f

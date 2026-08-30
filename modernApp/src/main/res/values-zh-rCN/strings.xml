@@ -61,4 +61,13 @@
     <string name="metric_humidity">湿度</string>
     <string name="metric_visibility">能见度</string>
     <string name="metric_air">空气</string>
+    <string name="metric_feels_like_short">体感</string>
+    <string name="metric_humidity_short">湿度</string>
+    <string name="metric_wind_short">风</string>
+    <string name="metric_visibility_short">能见度</string>
+    <string name="metric_air_short">空气</string>
+    <string name="day_detail_title">单日详情</string>
+    <string name="day_detail_range">每日温区</string>
+    <string name="day_detail_high">最高</string>
+    <string name="day_detail_low">最低</string>
 </resources>

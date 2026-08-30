@@ -3,10 +3,12 @@ package com.woof.weatherfocus.feature.weather
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -33,24 +36,37 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.woof.weatherfocus.R
 import com.woof.weatherfocus.core.format.formatTemperature
+import com.woof.weatherfocus.core.format.toTemperature
 import com.woof.weatherfocus.core.launcher.LauncherIcon
 import com.woof.weatherfocus.core.model.DailyForecast
 import com.woof.weatherfocus.core.model.HourlyForecast
@@ -62,10 +78,9 @@ import com.woof.weatherfocus.core.settings.LanguageSetting
 import com.woof.weatherfocus.core.settings.TemperatureUnit
 import com.woof.weatherfocus.feature.settings.SettingsSheet
 import com.woof.weatherfocus.ui.motion.isReduceMotionEnabled
+import com.woof.weatherfocus.ui.theme.TabularFigures
 import com.woof.weatherfocus.ui.theme.WeatherFocusThemeStyle
 import com.woof.weatherfocus.ui.theme.WeatherFocusThemeTokens
-import kotlin.math.cos
-import kotlin.math.sin
 
 @Composable
 fun WeatherScreen(
@@ -219,6 +234,7 @@ private fun WeatherContent(
     var showDetails by remember { mutableStateOf(false) }
     var showCities by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    var selectedDay by remember { mutableStateOf<DailyForecast?>(null) }
     val reveal = remember { Animatable(0f) }
     val reduceMotion = isReduceMotionEnabled()
     LaunchedEffect(weather.updatedAt) {
@@ -230,13 +246,14 @@ private fun WeatherContent(
     LazyColumn(
         Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().alpha(reveal.value),
         contentPadding = PaddingValues(bottom = 40.dp),
-        verticalArrangement = Arrangement.spacedBy(28.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         item {
             Hero(
                 weather = weather,
                 refreshing = refreshing,
                 temperatureUnit = settings.temperatureUnit,
+                themeStyle = settings.theme,
                 onRefresh = onRefresh,
                 onLocationClick = { showCities = true },
                 onSettingsClick = { showSettings = true },
@@ -252,7 +269,14 @@ private fun WeatherContent(
             )
         }
         item { HourlyTimeline(weather.hourly, settings.temperatureUnit) }
-        item { DailyTimeline(weather.daily, settings.showDailyDates, settings.temperatureUnit) }
+        item {
+            DailyTimeline(
+                daily = weather.daily,
+                showDates = settings.showDailyDates,
+                temperatureUnit = settings.temperatureUnit,
+                onDayClick = { selectedDay = it },
+            )
+        }
         item { TodayNote(weather.summary) { showDetails = true } }
     }
     selectedMetric?.let { MetricSheet(it) { selectedMetric = null } }
@@ -281,6 +305,14 @@ private fun WeatherContent(
             onDismiss = { showSettings = false },
         )
     }
+    selectedDay?.let { day ->
+        DayDetailSheet(
+            day = day,
+            daily = weather.daily,
+            temperatureUnit = settings.temperatureUnit,
+            onDismiss = { selectedDay = null },
+        )
+    }
 }
 
 @Composable
@@ -288,6 +320,7 @@ private fun Hero(
     weather: WeatherSnapshot,
     refreshing: Boolean,
     temperatureUnit: TemperatureUnit,
+    themeStyle: WeatherFocusThemeStyle,
     onRefresh: () -> Unit,
     onLocationClick: () -> Unit,
     onSettingsClick: () -> Unit,
@@ -295,28 +328,125 @@ private fun Hero(
 ) {
     val colors = WeatherFocusThemeTokens.colors
     val settingsHint = stringResource(R.string.settings_open_hint)
-    Column(Modifier.padding(horizontal = 24.dp, vertical = 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).clickable(onClick = onLocationClick).padding(vertical = 6.dp)) {
-                Text("${weather.location.uppercase()}  ·", color = colors.primaryText, fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp)
-                Text(weather.updatedAt, color = colors.secondaryText, fontSize = 12.sp)
-            }
-            Surface(onClick = onSettingsClick, shape = CircleShape, color = Color.Transparent, modifier = Modifier.size(52.dp)) {
-                SettingsGlyph(Modifier.padding(7.dp).semantics { contentDescription = settingsHint })
-            }
-            Surface(onClick = onRefresh, shape = CircleShape, color = Color.Transparent, modifier = Modifier.size(52.dp)) {
-                FocusRing(Modifier.padding(6.dp), active = refreshing)
-            }
+    val reduceMotion = isReduceMotionEnabled()
+    val heroReveal = remember(weather.updatedAt) { Animatable(if (reduceMotion) 1f else 0f) }
+    LaunchedEffect(weather.updatedAt) {
+        if (!reduceMotion) {
+            heroReveal.animateTo(1f, tween(420, delayMillis = 80, easing = FastOutSlowInEasing))
         }
-        Spacer(Modifier.height(28.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable(onClick = onDetailsClick)) {
-            Column(Modifier.weight(1f).semantics { contentDescription = "${formatTemperature(weather.temperature, temperatureUnit)}, ${weather.condition}" }) {
-                Text(formatTemperature(weather.temperature, temperatureUnit), color = colors.primaryText, fontSize = 82.sp, fontWeight = FontWeight.Light, letterSpacing = (-3).sp)
-                Text("${weather.condition.uppercase()}", color = colors.primaryText, letterSpacing = 1.2.sp)
-                Spacer(Modifier.height(4.dp))
-                Text("${formatTemperature(weather.high, temperatureUnit)}  /  ${formatTemperature(weather.low, temperatureUnit)}", color = colors.secondaryText)
+    }
+    val temperatureLabel = buildAnnotatedString {
+        append(weather.temperature.toTemperature(temperatureUnit).toString())
+        withStyle(
+            SpanStyle(
+                fontSize = 40.sp,
+                fontWeight = FontWeight.Light,
+                baselineShift = BaselineShift(0.32f),
+            ),
+        ) {
+            append("°")
+        }
+    }
+    Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp)) {
+        WeatherField(
+            condition = weather.conditionType,
+            themeStyle = themeStyle,
+            modifier = Modifier.align(Alignment.TopEnd).size(430.dp, 318.dp),
+        )
+        Column(Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .clickable(onClick = onLocationClick)
+                        .padding(vertical = 6.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(4.dp).background(colors.focus, CircleShape))
+                        Spacer(Modifier.width(7.dp))
+                        Text(
+                            weather.location.uppercase(),
+                            color = colors.primaryText,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.sp,
+                            letterSpacing = 2.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Spacer(Modifier.height(3.dp))
+                    Text(weather.updatedAt, color = colors.secondaryText, fontSize = 11.sp)
+                }
+                Surface(
+                    onClick = onSettingsClick,
+                    shape = CircleShape,
+                    color = Color.Transparent,
+                    modifier = Modifier.size(48.dp),
+                ) {
+                    SettingsGlyph(
+                        Modifier
+                            .padding(7.dp)
+                            .semantics { contentDescription = settingsHint },
+                    )
+                }
+                Surface(
+                    onClick = onRefresh,
+                    shape = CircleShape,
+                    color = Color.Transparent,
+                    modifier = Modifier.size(48.dp),
+                ) {
+                    FocusRing(Modifier.padding(4.dp), active = refreshing)
+                }
             }
-            WeatherGlyph(weather.conditionType, Modifier.size(132.dp))
+            Spacer(Modifier.height(28.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .graphicsLayer {
+                        val progress = heroReveal.value
+                        scaleX = .96f + .04f * progress
+                        scaleY = .96f + .04f * progress
+                        alpha = progress
+                    }
+                    .clickable(onClick = onDetailsClick),
+            ) {
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .semantics {
+                            contentDescription = "${formatTemperature(weather.temperature, temperatureUnit)}, ${weather.condition}"
+                        },
+                ) {
+                    Text(
+                        temperatureLabel,
+                        style = TextStyle(
+                            fontSize = 84.sp,
+                            fontWeight = FontWeight.Light,
+                            letterSpacing = (-2.5).sp,
+                            fontFeatureSettings = TabularFigures,
+                        ),
+                        color = colors.primaryText,
+                    )
+                    Text(
+                        weather.condition.uppercase(),
+                        color = colors.primaryText,
+                        fontSize = 13.sp,
+                        letterSpacing = 2.6.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "${weather.high.toTemperature(temperatureUnit)}°\u2009/\u2009${weather.low.toTemperature(temperatureUnit)}°",
+                        color = colors.secondaryText,
+                        style = TextStyle(
+                            fontSize = 15.sp,
+                            fontFeatureSettings = TabularFigures,
+                        ),
+                    )
+                }
+                WeatherGlyph(weather.conditionType, Modifier.size(82.dp))
+            }
         }
     }
 }
@@ -332,10 +462,10 @@ private fun SettingsGlyph(modifier: Modifier = Modifier) {
             val angle = index * 45f * (kotlin.math.PI.toFloat() / 180f)
             val inner = unit * .20f
             val outer = unit * .33f
-            val x1 = center.x + inner * cos(angle)
-            val y1 = center.y + inner * sin(angle)
-            val x2 = center.x + outer * cos(angle)
-            val y2 = center.y + outer * sin(angle)
+            val x1 = center.x + inner * kotlin.math.cos(angle)
+            val y1 = center.y + inner * kotlin.math.sin(angle)
+            val x2 = center.x + outer * kotlin.math.cos(angle)
+            val y2 = center.y + outer * kotlin.math.sin(angle)
             drawLine(ink, Offset(x1, y1), Offset(x2, y2), unit * .04f, StrokeCap.Round)
         }
     }
@@ -349,22 +479,95 @@ private fun MetricRail(
     onSelect: (WeatherMetric) -> Unit,
 ) {
     val colors = WeatherFocusThemeTokens.colors
-    LazyRow(contentPadding = PaddingValues(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-        items(metrics) { metric ->
-            val label = when (metric.type) {
-                WeatherMetricType.FeelsLike -> stringResource(R.string.metric_feels_like)
-                WeatherMetricType.Humidity -> stringResource(R.string.metric_humidity)
-                WeatherMetricType.Visibility -> stringResource(R.string.metric_visibility)
-                WeatherMetricType.Air -> stringResource(R.string.metric_air)
-                WeatherMetricType.Wind -> metric.label
+    Column(Modifier.fillMaxWidth()) {
+        HorizontalDivider(color = colors.track)
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 9.dp),
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            items(metrics) { metric ->
+                val shortLabel = when (metric.type) {
+                    WeatherMetricType.FeelsLike -> stringResource(R.string.metric_feels_like_short)
+                    WeatherMetricType.Humidity -> stringResource(R.string.metric_humidity_short)
+                    WeatherMetricType.Wind -> stringResource(R.string.metric_wind_short)
+                    WeatherMetricType.Visibility -> stringResource(R.string.metric_visibility_short)
+                    WeatherMetricType.Air -> stringResource(R.string.metric_air_short)
+                }
+                val fullLabel = when (metric.type) {
+                    WeatherMetricType.FeelsLike -> stringResource(R.string.metric_feels_like)
+                    WeatherMetricType.Humidity -> stringResource(R.string.metric_humidity)
+                    WeatherMetricType.Visibility -> stringResource(R.string.metric_visibility)
+                    WeatherMetricType.Air -> stringResource(R.string.metric_air)
+                    WeatherMetricType.Wind -> metric.label
+                }
+                val value = when (metric.type) {
+                    WeatherMetricType.FeelsLike -> formatTemperature(feelsLike, temperatureUnit)
+                    else -> metric.value
+                }
+                Row(
+                    Modifier
+                        .clickable { onSelect(metric.copy(label = fullLabel, value = value)) }
+                        .padding(vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    MetricGlyph(metric.type, Modifier.size(13.dp))
+                    Spacer(Modifier.width(7.dp))
+                    Text(
+                        value,
+                        color = colors.primaryText,
+                        style = TextStyle(
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Medium,
+                            fontFeatureSettings = TabularFigures,
+                        ),
+                    )
+                    Spacer(Modifier.width(7.dp))
+                    Text(
+                        shortLabel,
+                        color = colors.secondaryText,
+                        fontSize = 9.sp,
+                        letterSpacing = .8.sp,
+                    )
+                }
             }
-            val value = when (metric.type) {
-                WeatherMetricType.FeelsLike -> formatTemperature(feelsLike, temperatureUnit)
-                else -> metric.value
+        }
+        HorizontalDivider(color = colors.track)
+    }
+}
+
+@Composable
+private fun MetricGlyph(type: WeatherMetricType, modifier: Modifier = Modifier) {
+    val colors = WeatherFocusThemeTokens.colors
+    val ink = colors.secondaryText
+    Canvas(modifier) {
+        val u = size.minDimension
+        when (type) {
+            WeatherMetricType.FeelsLike -> {
+                drawLine(ink, Offset(u * .5f, u * .30f), Offset(u * .5f, u * .60f), u * .08f, StrokeCap.Round)
+                drawCircle(ink, u * .14f, Offset(u * .5f, u * .72f))
             }
-            Column(Modifier.clickable { onSelect(metric.copy(label = label, value = value)) }.padding(vertical = 4.dp)) {
-                Text(value, color = colors.primaryText, fontSize = 20.sp, fontWeight = FontWeight.Medium)
-                Text(label.uppercase(), color = colors.secondaryText, fontSize = 12.sp, letterSpacing = .8.sp)
+            WeatherMetricType.Humidity -> {
+                val drop = Path().apply {
+                    moveTo(u * .5f, u * .12f)
+                    quadraticTo(u * .9f, u * .55f, u * .5f, u * .9f)
+                    quadraticTo(u * .1f, u * .55f, u * .5f, u * .12f)
+                }
+                drawPath(drop, ink, style = Stroke(u * .06f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            }
+            WeatherMetricType.Wind -> {
+                drawLine(ink, Offset(u * .12f, u * .42f), Offset(u * .88f, u * .42f), u * .07f, StrokeCap.Round)
+                drawLine(ink.copy(alpha = .55f), Offset(u * .12f, u * .66f), Offset(u * .66f, u * .66f), u * .07f, StrokeCap.Round)
+            }
+            WeatherMetricType.Visibility -> {
+                drawCircle(ink, u * .11f, Offset(u * .5f, u * .42f))
+                drawLine(ink.copy(alpha = .55f), Offset(u * .18f, u * .82f), Offset(u * .5f, u * .56f), u * .07f, StrokeCap.Round)
+                drawLine(ink.copy(alpha = .55f), Offset(u * .5f, u * .56f), Offset(u * .82f, u * .82f), u * .07f, StrokeCap.Round)
+            }
+            WeatherMetricType.Air -> {
+                drawCircle(ink, u * .08f, Offset(u * .34f, u * .38f))
+                drawCircle(ink.copy(alpha = .6f), u * .08f, Offset(u * .54f, u * .56f))
+                drawCircle(ink.copy(alpha = .38f), u * .08f, Offset(u * .72f, u * .36f))
             }
         }
     }
@@ -372,44 +575,195 @@ private fun MetricRail(
 
 @Composable
 private fun HourlyTimeline(hourly: List<HourlyForecast>, temperatureUnit: TemperatureUnit) {
+    val colors = WeatherFocusThemeTokens.colors
+    var selected by remember { mutableIntStateOf(0) }
+    val reduceMotion = isReduceMotionEnabled()
+    val animatedSelected by animateIntAsState(
+        targetValue = selected,
+        animationSpec = tween(if (reduceMotion) 0 else 180, easing = FastOutSlowInEasing),
+        label = "hour-focus",
+    )
+    val itemWidth = 44.dp
+    val spacing = 20.dp
     Column {
-        SectionLabel(stringResource(R.string.section_24h))
-        Spacer(Modifier.height(18.dp))
-        LazyRow(contentPadding = PaddingValues(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-            items(hourly) { hour -> HourPoint(hour, hour == hourly.firstOrNull(), temperatureUnit) }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(R.string.section_24h),
+                color = colors.secondaryText,
+                fontSize = 12.sp,
+                letterSpacing = 1.4.sp,
+                modifier = Modifier.weight(1f),
+            )
+            if (hourly.isNotEmpty()) {
+                val item = hourly[animatedSelected.coerceIn(hourly.indices)]
+                Text(
+                    "${item.time} · ${formatTemperature(item.temperature, temperatureUnit)}",
+                    color = colors.secondaryText,
+                    style = TextStyle(
+                        fontSize = 11.sp,
+                        fontFeatureSettings = TabularFigures,
+                    ),
+                )
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(
+            Modifier
+                .drawBehind {
+                    if (hourly.size >= 4) {
+                        val startPad = 24.dp.toPx()
+                        val w = itemWidth.toPx()
+                        val gap = spacing.toPx()
+                        val temps = hourly.map { it.temperature }
+                        val min = temps.minOrNull() ?: return@drawBehind
+                        val max = temps.maxOrNull() ?: return@drawBehind
+                        val range = (max - min).coerceAtLeast(1)
+                        val top = 6.dp.toPx()
+                        val bottom = size.height - 6.dp.toPx()
+                        fun xFor(index: Int): Float = startPad + index * (w + gap)
+                        fun yFor(temp: Int): Float = bottom - (temp - min).toFloat() / range * (bottom - top)
+                        val curve = Path().apply {
+                            hourly.indices.forEach { index ->
+                                val point = Offset(xFor(index), yFor(temps[index]))
+                                if (index == 0) moveTo(point.x, point.y) else lineTo(point.x, point.y)
+                            }
+                        }
+                        drawPath(
+                            curve,
+                            colors.primaryText.copy(alpha = .18f),
+                            style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round),
+                        )
+                        val focusIndex = animatedSelected.coerceIn(hourly.indices)
+                        val focus = Offset(xFor(focusIndex), yFor(temps[focusIndex]))
+                        drawCircle(colors.focus.copy(alpha = .2f), 9.dp.toPx(), focus)
+                        drawCircle(colors.focus, 5.dp.toPx(), focus)
+                    }
+                }
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(spacing),
+        ) {
+            Spacer(Modifier.width(24.dp))
+            hourly.forEachIndexed { index, hour ->
+                HourPoint(
+                    hour = hour,
+                    active = index == selected,
+                    temperatureUnit = temperatureUnit,
+                    onClick = { selected = index },
+                )
+            }
+            Spacer(Modifier.width(24.dp))
         }
     }
 }
 
 @Composable
-private fun HourPoint(hour: HourlyForecast, active: Boolean, temperatureUnit: TemperatureUnit) {
+private fun HourPoint(
+    hour: HourlyForecast,
+    active: Boolean,
+    temperatureUnit: TemperatureUnit,
+    onClick: () -> Unit,
+) {
     val colors = WeatherFocusThemeTokens.colors
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(42.dp)) {
-        Text(hour.time, color = if (active) colors.primaryText else colors.secondaryText, fontSize = 12.sp)
-        Spacer(Modifier.height(10.dp))
-        MiniWeatherGlyph(hour.condition, active = active, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.height(10.dp))
-        Text(formatTemperature(hour.temperature, temperatureUnit), color = colors.primaryText, fontWeight = FontWeight.Medium)
-        if (hour.precipitation > 0) Text("${hour.precipitation}%", color = colors.precipitation, fontSize = 10.sp)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .width(44.dp)
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp),
+    ) {
+        Text(
+            hour.time,
+            color = if (active) colors.primaryText else colors.secondaryText,
+            fontSize = 11.sp,
+        )
+        Spacer(Modifier.height(8.dp))
+        Box(contentAlignment = Alignment.Center) {
+            if (active) {
+                Box(Modifier.size(24.dp).background(colors.focus.copy(alpha = .2f), CircleShape))
+            }
+            MiniWeatherGlyph(hour.condition, active = active, modifier = Modifier.size(20.dp))
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            formatTemperature(hour.temperature, temperatureUnit),
+            color = colors.primaryText,
+            style = TextStyle(
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                fontFeatureSettings = TabularFigures,
+            ),
+        )
+        if (hour.precipitation > 0) {
+            Text("${hour.precipitation}%", color = colors.precipitation, fontSize = 10.sp)
+        } else {
+            Spacer(Modifier.height(13.dp))
+        }
     }
 }
 
 @Composable
-private fun DailyTimeline(daily: List<DailyForecast>, showDates: Boolean, temperatureUnit: TemperatureUnit) {
+private fun DailyTimeline(
+    daily: List<DailyForecast>,
+    showDates: Boolean,
+    temperatureUnit: TemperatureUnit,
+    onDayClick: (DailyForecast) -> Unit,
+) {
     val colors = WeatherFocusThemeTokens.colors
     Column(Modifier.padding(horizontal = 24.dp)) {
         SectionLabel(stringResource(R.string.section_7d), inset = false)
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
         daily.forEachIndexed { index, day ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(day.day, color = colors.primaryText)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable { onDayClick(day) }
+                    .padding(vertical = 13.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.width(64.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (index == 0) {
+                            Box(Modifier.size(5.dp).background(colors.focus, CircleShape))
+                            Spacer(Modifier.width(5.dp))
+                        }
+                        Text(
+                            day.day,
+                            color = colors.primaryText,
+                            fontSize = 15.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                     if (showDates) Text(day.date, color = colors.secondaryText, fontSize = 11.sp)
                 }
-                MiniWeatherGlyph(day.condition, modifier = Modifier.size(22.dp))
-                Spacer(Modifier.width(18.dp))
-                Text(formatTemperature(day.low, temperatureUnit), color = colors.secondaryText, modifier = Modifier.width(44.dp), textAlign = TextAlign.End)
-                Text(formatTemperature(day.high, temperatureUnit), color = colors.primaryText, modifier = Modifier.width(52.dp), textAlign = TextAlign.End)
+                Spacer(Modifier.width(10.dp))
+                MiniWeatherGlyph(day.condition, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(16.dp))
+                DayRangeRail(day, daily, isToday = index == 0, modifier = Modifier.weight(1f))
+                Spacer(Modifier.width(14.dp))
+                Text(
+                    formatTemperature(day.low, temperatureUnit),
+                    color = colors.secondaryText,
+                    style = TextStyle(
+                        fontSize = 14.sp,
+                        fontFeatureSettings = TabularFigures,
+                    ),
+                    modifier = Modifier.width(40.dp),
+                    textAlign = TextAlign.End,
+                )
+                Text(
+                    formatTemperature(day.high, temperatureUnit),
+                    color = colors.primaryText,
+                    style = TextStyle(
+                        fontSize = 14.sp,
+                        fontFeatureSettings = TabularFigures,
+                    ),
+                    modifier = Modifier.width(48.dp),
+                    textAlign = TextAlign.End,
+                )
             }
             if (index != daily.lastIndex) HorizontalDivider(color = colors.track)
         }
@@ -417,15 +771,69 @@ private fun DailyTimeline(daily: List<DailyForecast>, showDates: Boolean, temper
 }
 
 @Composable
+private fun DayRangeRail(
+    day: DailyForecast,
+    daily: List<DailyForecast>,
+    isToday: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = WeatherFocusThemeTokens.colors
+    val globalMin = daily.minOf { it.low }
+    val globalMax = daily.maxOf { it.high }
+    val range = (globalMax - globalMin).coerceAtLeast(1)
+    Canvas(modifier.height(20.dp)) {
+        val y = center.y
+        drawLine(
+            colors.track.copy(alpha = .25f),
+            Offset(0f, y),
+            Offset(size.width, y),
+            4.dp.toPx(),
+            StrokeCap.Round,
+        )
+        val start = size.width * (day.low - globalMin) / range
+        val end = size.width * (day.high - globalMin) / range
+        val fill = if (isToday) colors.focus.copy(alpha = .55f) else colors.primaryText.copy(alpha = .5f)
+        drawLine(fill, Offset(start, y), Offset(end, y), 4.dp.toPx(), StrokeCap.Round)
+        val endpoint = if (isToday) colors.focus else colors.primaryText
+        drawCircle(endpoint, 2.dp.toPx(), Offset(start, y))
+        drawCircle(endpoint, 2.dp.toPx(), Offset(end, y))
+    }
+}
+
+@Composable
 private fun TodayNote(summary: String, onClick: () -> Unit) {
     val colors = WeatherFocusThemeTokens.colors
-    Row(Modifier.padding(horizontal = 24.dp).clickable(onClick = onClick), verticalAlignment = Alignment.Top) {
-        Box(Modifier.padding(top = 7.dp).size(7.dp).background(colors.focus, CircleShape))
-        Spacer(Modifier.width(14.dp))
-        Column {
-            Text(stringResource(R.string.section_today), color = colors.secondaryText, fontSize = 12.sp, letterSpacing = 1.sp)
-            Spacer(Modifier.height(6.dp))
-            Text(summary, color = colors.primaryText)
+    Column(Modifier.padding(horizontal = 24.dp)) {
+        HorizontalDivider(color = colors.track)
+        Spacer(Modifier.height(18.dp))
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(vertical = 4.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(10.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(10.dp).background(colors.focus.copy(alpha = .18f), CircleShape))
+                    Box(Modifier.size(6.dp).background(colors.focus, CircleShape))
+                }
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    stringResource(R.string.section_today),
+                    color = colors.secondaryText,
+                    fontSize = 11.sp,
+                    letterSpacing = 1.6.sp,
+                )
+                Spacer(Modifier.weight(1f))
+                Text("›", color = colors.secondaryText.copy(alpha = .5f), fontSize = 12.sp)
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                summary,
+                color = colors.primaryText,
+                fontSize = 15.sp,
+                lineHeight = 22.sp,
+            )
         }
     }
 }
@@ -433,6 +841,11 @@ private fun TodayNote(summary: String, onClick: () -> Unit) {
 @Composable
 private fun SectionLabel(text: String, inset: Boolean = true) {
     val colors = WeatherFocusThemeTokens.colors
-    Text(text, color = colors.secondaryText, fontSize = 12.sp, letterSpacing = 1.4.sp,
-        modifier = if (inset) Modifier.padding(horizontal = 24.dp) else Modifier)
+    Text(
+        text,
+        color = colors.secondaryText,
+        fontSize = 12.sp,
+        letterSpacing = 1.4.sp,
+        modifier = if (inset) Modifier.padding(horizontal = 24.dp) else Modifier,
+    )
 }

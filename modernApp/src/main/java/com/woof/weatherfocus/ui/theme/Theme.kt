@@ -23,6 +23,9 @@ val WarmPaper = Color(0xFFF1F0EA)
 val SignalRed = Color(0xFFE44C3B)
 val SolarAmber = Color(0xFFF3B63E)
 
+/** Tabular figures so numbers do not jump width while updating. */
+const val TabularFigures = "tnum"
+
 @Immutable
 data class WeatherFocusColors(
     val background: Color,
@@ -83,11 +86,32 @@ object WeatherFocusThemeTokens {
 }
 
 private val WeatherTypography = Typography(
-    displayLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Light, fontSize = 82.sp, lineHeight = 86.sp, letterSpacing = (-3).sp),
+    displayLarge = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Light,
+        fontSize = 84.sp,
+        lineHeight = 86.sp,
+        letterSpacing = (-2.5).sp,
+        fontFeatureSettings = TabularFigures,
+    ),
     headlineMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 30.sp),
     titleMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 22.sp),
-    bodyLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 24.sp),
-    labelMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = .4.sp),
+    bodyLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal, fontSize = 15.sp, lineHeight = 22.sp),
+    labelMedium = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Medium,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        letterSpacing = .4.sp,
+        fontFeatureSettings = TabularFigures,
+    ),
+    labelSmall = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Medium,
+        fontSize = 11.sp,
+        lineHeight = 14.sp,
+        letterSpacing = .6.sp,
+    ),
 )
 
 private val WeatherShapes = Shapes(

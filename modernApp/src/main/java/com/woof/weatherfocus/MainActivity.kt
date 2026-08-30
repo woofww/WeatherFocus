@@ -1,11 +1,14 @@
 package com.woof.weatherfocus
 
 import android.content.Context
+import android.content.res.Resources
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -22,6 +25,7 @@ import com.woof.weatherfocus.data.weather.PreviewWeatherRepository
 import com.woof.weatherfocus.data.weather.QWeatherRepository
 import com.woof.weatherfocus.feature.weather.WeatherRoute
 import com.woof.weatherfocus.feature.weather.WeatherSettings
+import com.woof.weatherfocus.ui.motion.isReduceMotionEnabled
 import com.woof.weatherfocus.ui.theme.WeatherFocusTheme
 import com.woof.weatherfocus.ui.theme.WeatherFocusThemeStyle
 import java.util.Locale
@@ -42,6 +46,12 @@ class MainActivity : ComponentActivity() {
             }
             newBase.createConfigurationContext(configuration)
         } else {
+            // FollowSystem：恢复进程级默认 Locale 为系统首选语言，避免此前手动
+            // setDefault 的残留影响 QWeather lang（zh-hans/en）判断。
+            val systemLocale = runCatching {
+                Resources.getSystem().configuration.locales.get(0)
+            }.getOrNull()
+            if (systemLocale != null) Locale.setDefault(systemLocale)
             newBase
         }
         super.attachBaseContext(context)
@@ -71,6 +81,7 @@ class MainActivity : ComponentActivity() {
             val showDailyDates by appPreferences.showDailyDates.collectAsStateWithLifecycle(true)
             val scope = rememberCoroutineScope()
             val launcherIconManager = remember { LauncherIconManager(applicationContext) }
+            val reduceMotion = isReduceMotionEnabled()
             SideEffect {
                 WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars =
                     themeStyle == WeatherFocusThemeStyle.Paper
@@ -85,22 +96,28 @@ class MainActivity : ComponentActivity() {
                 launcherIcon = launcherIcon,
                 showDailyDates = showDailyDates,
             )
-            WeatherFocusTheme(style = themeStyle) {
-                WeatherRoute(
-                    repository = repository,
-                    settings = settings,
-                    onThemeSelected = { scope.launch { appPreferences.setStyle(it) } },
-                    onTemperatureUnitSelected = { scope.launch { appPreferences.setTemperatureUnit(it) } },
-                    onLanguageSelected = { selected ->
-                        scope.launch {
-                            appPreferences.setLanguage(selected)
-                            recreate()
-                        }
-                    },
-                    onLauncherIconSelected = { scope.launch { appPreferences.setLauncherIcon(it) } },
-                    onShowDailyDatesChanged = { scope.launch { appPreferences.setShowDailyDates(it) } },
-                    cityPreferences = appPreferences,
-                )
+            Crossfade(
+                targetState = themeStyle,
+                animationSpec = tween(if (reduceMotion) 120 else 260),
+                label = "theme-crossfade",
+            ) { style ->
+                WeatherFocusTheme(style = style) {
+                    WeatherRoute(
+                        repository = repository,
+                        settings = settings,
+                        onThemeSelected = { scope.launch { appPreferences.setStyle(it) } },
+                        onTemperatureUnitSelected = { scope.launch { appPreferences.setTemperatureUnit(it) } },
+                        onLanguageSelected = { selected ->
+                            scope.launch {
+                                appPreferences.setLanguage(selected)
+                                recreate()
+                            }
+                        },
+                        onLauncherIconSelected = { scope.launch { appPreferences.setLauncherIcon(it) } },
+                        onShowDailyDatesChanged = { scope.launch { appPreferences.setShowDailyDates(it) } },
+                        cityPreferences = appPreferences,
+                    )
+                }
             }
         }
     }

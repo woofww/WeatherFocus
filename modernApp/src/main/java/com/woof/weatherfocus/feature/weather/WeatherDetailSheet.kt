@@ -30,6 +30,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,6 +41,7 @@ import com.woof.weatherfocus.core.model.HourlyForecast
 import com.woof.weatherfocus.core.model.WeatherSnapshot
 import com.woof.weatherfocus.core.model.AltitudeSource
 import com.woof.weatherfocus.core.settings.TemperatureUnit
+import com.woof.weatherfocus.ui.theme.TabularFigures
 import com.woof.weatherfocus.ui.theme.WeatherFocusThemeTokens
 import java.time.LocalTime
 import java.util.Locale
@@ -68,7 +70,15 @@ fun WeatherDetailSheet(
             item {
                 Text(stringResource(R.string.details_title), color = colors.secondaryText, fontSize = 12.sp, letterSpacing = 1.2.sp)
                 Spacer(Modifier.height(8.dp))
-                Text("${formatTemperature(weather.temperature, temperatureUnit)}  ${weather.condition}", color = colors.primaryText, fontSize = 34.sp, fontWeight = FontWeight.Light)
+                Text(
+                    "${formatTemperature(weather.temperature, temperatureUnit)}  ${weather.condition}",
+                    color = colors.primaryText,
+                    style = TextStyle(
+                        fontSize = 34.sp,
+                        fontWeight = FontWeight.Light,
+                        fontFeatureSettings = TabularFigures,
+                    ),
+                )
                 Text(weather.summary, color = colors.secondaryText)
             }
             item { PositionAndSun(weather) }
@@ -113,7 +123,15 @@ private fun PositionAndSun(weather: WeatherSnapshot) {
 private fun PositionValue(label: String, value: String, modifier: Modifier = Modifier) {
     val colors = WeatherFocusThemeTokens.colors
     Column(modifier) {
-        Text(value, color = colors.primaryText, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+        Text(
+            value,
+            color = colors.primaryText,
+            style = TextStyle(
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium,
+                fontFeatureSettings = TabularFigures,
+            ),
+        )
         Text(label.uppercase(), color = colors.secondaryText, fontSize = 10.sp, letterSpacing = .7.sp)
     }
 }
@@ -278,6 +296,13 @@ private fun ChartTitle(title: String, value: String) {
     val colors = WeatherFocusThemeTokens.colors
     Row(Modifier.fillMaxWidth()) {
         Text(title, color = colors.secondaryText, fontSize = 12.sp, letterSpacing = 1.1.sp, modifier = Modifier.weight(1f))
-        Text(value, color = colors.primaryText, fontSize = 13.sp)
+        Text(
+            value,
+            color = colors.primaryText,
+            style = TextStyle(
+                fontSize = 13.sp,
+                fontFeatureSettings = TabularFigures,
+            ),
+        )
     }
 }

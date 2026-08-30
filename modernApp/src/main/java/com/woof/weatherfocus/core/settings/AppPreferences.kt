@@ -47,10 +47,7 @@ class AppPreferences(private val context: Context) : CityPreferences {
     }
 
     override val recentCityIds: Flow<List<String>> = context.weatherFocusDataStore.data.map { preferences ->
-        preferences[RECENT_CITY_IDS_KEY]
-            .orEmpty()
-            .split(SEPARATOR)
-            .filter { it.isNotBlank() }
+        RecentCityCodec.decode(preferences[RECENT_CITY_IDS_KEY])
     }
 
     suspend fun setStyle(style: WeatherFocusThemeStyle) {
@@ -78,11 +75,10 @@ class AppPreferences(private val context: Context) : CityPreferences {
     }
 
     override suspend fun setRecentCityIds(ids: List<String>) {
-        context.weatherFocusDataStore.edit { it[RECENT_CITY_IDS_KEY] = ids.joinToString(SEPARATOR) }
+        context.weatherFocusDataStore.edit { it[RECENT_CITY_IDS_KEY] = RecentCityCodec.encode(ids) }
     }
 
     private companion object {
-        const val SEPARATOR = ","
         val THEME_KEY = stringPreferencesKey("theme_style")
         val SHOW_DAILY_DATES_KEY = booleanPreferencesKey("show_daily_dates")
         val TEMPERATURE_UNIT_KEY = stringPreferencesKey("temperature_unit")
