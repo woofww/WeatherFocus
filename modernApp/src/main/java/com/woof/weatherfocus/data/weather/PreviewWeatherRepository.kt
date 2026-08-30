@@ -8,6 +8,11 @@ import com.woof.weatherfocus.core.model.WeatherMetric
 import com.woof.weatherfocus.core.model.WeatherMetricType
 import com.woof.weatherfocus.core.model.WeatherSnapshot
 import com.woof.weatherfocus.core.model.WeatherLocation
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import kotlin.math.PI
+import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlinx.coroutines.delay
 
 interface WeatherRepository {
@@ -39,14 +44,34 @@ class PreviewWeatherRepository : WeatherRepository {
                 WeatherMetric(WeatherMetricType.Wind, "东南风", "3 级"),
                 WeatherMetric(WeatherMetricType.Air, "空气", "优 32"),
             ),
-            hourly = listOf(
-                HourlyForecast("现在", 27, WeatherCondition.Sunny, 0),
-                HourlyForecast("14:00", 29, WeatherCondition.Sunny, 0),
-                HourlyForecast("16:00", 30, WeatherCondition.PartlyCloudy, 10),
-                HourlyForecast("18:00", 28, WeatherCondition.Rain, 45),
-                HourlyForecast("20:00", 26, WeatherCondition.Cloudy, 20),
-                HourlyForecast("22:00", 25, WeatherCondition.PartlyCloudy, 5),
-            ),
+            hourly = buildList {
+                val start = LocalTime.now().withMinute(0).withSecond(0).withNano(0)
+                repeat(24) { index ->
+                    val time = start.plusHours(index.toLong())
+                    val hour = time.hour
+                    val temp = (28 + 4 * sin((hour - 9) / 24.0 * 2 * PI)).roundToInt().coerceIn(20, 34)
+                    val condition = when {
+                        hour in 6..10 -> WeatherCondition.Sunny
+                        hour in 11..16 -> WeatherCondition.PartlyCloudy
+                        hour in 17..20 -> WeatherCondition.Rain
+                        hour in 21..23 -> WeatherCondition.PartlyCloudy
+                        else -> WeatherCondition.ClearNight
+                    }
+                    val pop = when (condition) {
+                        WeatherCondition.Rain -> 40 + ((index * 7) % 35)
+                        WeatherCondition.PartlyCloudy -> (index * 5) % 30
+                        else -> 0
+                    }
+                    add(
+                        HourlyForecast(
+                            time = time.format(DateTimeFormatter.ofPattern("HH:mm")),
+                            temperature = temp,
+                            condition = condition,
+                            precipitation = pop,
+                        ),
+                    )
+                }
+            },
             daily = listOf(
                 DailyForecast("今天", "8月24日", WeatherCondition.PartlyCloudy, 31, 24),
                 DailyForecast("周日", "8月25日", WeatherCondition.Rain, 29, 23),

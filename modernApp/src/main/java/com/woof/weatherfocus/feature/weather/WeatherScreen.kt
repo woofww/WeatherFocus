@@ -43,7 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -583,8 +582,6 @@ private fun HourlyTimeline(hourly: List<HourlyForecast>, temperatureUnit: Temper
         animationSpec = tween(if (reduceMotion) 0 else 180, easing = FastOutSlowInEasing),
         label = "hour-focus",
     )
-    val itemWidth = 44.dp
-    val spacing = 20.dp
     Column {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 24.dp),
@@ -611,40 +608,8 @@ private fun HourlyTimeline(hourly: List<HourlyForecast>, temperatureUnit: Temper
         }
         Spacer(Modifier.height(14.dp))
         Row(
-            Modifier
-                .drawBehind {
-                    if (hourly.size >= 4) {
-                        val startPad = 24.dp.toPx()
-                        val w = itemWidth.toPx()
-                        val gap = spacing.toPx()
-                        val temps = hourly.map { it.temperature }
-                        val min = temps.minOrNull() ?: return@drawBehind
-                        val max = temps.maxOrNull() ?: return@drawBehind
-                        val range = (max - min).coerceAtLeast(1)
-                        val top = 6.dp.toPx()
-                        val bottom = size.height - 6.dp.toPx()
-                        // Align the curve point with the center of each 44dp HourPoint (WF-016).
-                        fun xFor(index: Int): Float = startPad + index * (w + gap) + w / 2f
-                        fun yFor(temp: Int): Float = bottom - (temp - min).toFloat() / range * (bottom - top)
-                        val curve = Path().apply {
-                            hourly.indices.forEach { index ->
-                                val point = Offset(xFor(index), yFor(temps[index]))
-                                if (index == 0) moveTo(point.x, point.y) else lineTo(point.x, point.y)
-                            }
-                        }
-                        drawPath(
-                            curve,
-                            colors.primaryText.copy(alpha = .18f),
-                            style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round),
-                        )
-                        val focusIndex = animatedSelected.coerceIn(hourly.indices)
-                        val focus = Offset(xFor(focusIndex), yFor(temps[focusIndex]))
-                        drawCircle(colors.focus.copy(alpha = .2f), 9.dp.toPx(), focus)
-                        drawCircle(colors.focus, 5.dp.toPx(), focus)
-                    }
-                }
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(spacing),
+            Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Spacer(Modifier.width(24.dp))
             hourly.forEachIndexed { index, hour ->
