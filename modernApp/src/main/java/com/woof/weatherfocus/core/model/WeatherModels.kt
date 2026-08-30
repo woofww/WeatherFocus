@@ -93,7 +93,16 @@ data class DailyForecast(
     val low: Int,
 )
 
-data class WeatherAlert(val title: String, val detail: String)
+data class WeatherAlert(
+    val title: String,
+    val detail: String,
+    val id: String? = null,
+    val severity: String? = null,
+    val urgency: String? = null,
+    val expireTime: String? = null,
+    val instruction: String? = null,
+    val attributions: List<QWeatherAttribution> = emptyList(),
+)
 
 enum class WeatherCondition { Sunny, ClearNight, PartlyCloudy, Cloudy, Rain, Thunder, Snow, Fog, Sand }
 

@@ -2,12 +2,16 @@ package com.woof.weatherfocus.feature.weather
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.woof.weatherfocus.core.model.AirQuality
 import com.woof.weatherfocus.core.model.FeaturedLocations
+import com.woof.weatherfocus.core.model.WeatherAlert
 import com.woof.weatherfocus.core.model.WeatherLocation
 import com.woof.weatherfocus.core.model.WeatherSnapshot
 import com.woof.weatherfocus.core.settings.CityPreferences
 import com.woof.weatherfocus.core.settings.LanguageSetting
+import com.woof.weatherfocus.data.weather.AirQualityRepository
 import com.woof.weatherfocus.data.weather.PreviewWeatherRepository
+import com.woof.weatherfocus.data.weather.WeatherAlertRepository
 import com.woof.weatherfocus.data.weather.WeatherRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -32,6 +36,8 @@ class WeatherViewModel(
     private val repository: WeatherRepository = PreviewWeatherRepository(),
     private val cityPreferences: CityPreferences? = null,
     private val language: Flow<LanguageSetting>? = null,
+    private val airQualityRepository: AirQualityRepository? = null,
+    private val alertRepository: WeatherAlertRepository? = null,
 ) : ViewModel() {
     val locations = FeaturedLocations.all
     private var selectedLocation = FeaturedLocations.default
@@ -48,6 +54,12 @@ class WeatherViewModel(
 
     private val _recentIds = MutableStateFlow<List<String>>(emptyList())
     val recentIds: StateFlow<List<String>> = _recentIds.asStateFlow()
+
+    private val _airQuality = MutableStateFlow<AirQuality?>(null)
+    val airQuality: StateFlow<AirQuality?> = _airQuality.asStateFlow()
+
+    private val _alerts = MutableStateFlow<List<WeatherAlert>>(emptyList())
+    val alerts: StateFlow<List<WeatherAlert>> = _alerts.asStateFlow()
 
     init {
         cityPreferences?.let { preferences ->
@@ -104,10 +116,24 @@ class WeatherViewModel(
         loadJob = viewModelScope.launch {
             try {
                 _uiState.value = WeatherUiState.Content(repository.weatherFor(selectedLocation))
+                loadEnhancedData(selectedLocation)
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: Exception) {
                 _uiState.value = WeatherUiState.Error
+            }
+        }
+    }
+
+    private fun loadEnhancedData(location: WeatherLocation) {
+        airQualityRepository?.let { repo ->
+            viewModelScope.launch {
+                _airQuality.value = runCatching { repo.current(location) }.getOrNull()
+            }
+        }
+        alertRepository?.let { repo ->
+            viewModelScope.launch {
+                _alerts.value = runCatching { repo.current(location) }.getOrDefault(emptyList())
             }
         }
     }

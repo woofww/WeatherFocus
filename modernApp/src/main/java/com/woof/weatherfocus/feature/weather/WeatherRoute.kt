@@ -18,7 +18,9 @@ import com.woof.weatherfocus.core.settings.CityPreferences
 import com.woof.weatherfocus.core.settings.LanguageSetting
 import com.woof.weatherfocus.core.settings.TemperatureUnit
 import com.woof.weatherfocus.data.location.DeviceLocationProvider
+import com.woof.weatherfocus.data.weather.AirQualityRepository
 import com.woof.weatherfocus.data.weather.PreviewWeatherRepository
+import com.woof.weatherfocus.data.weather.WeatherAlertRepository
 import com.woof.weatherfocus.data.weather.WeatherRepository
 import com.woof.weatherfocus.ui.theme.WeatherFocusThemeStyle
 import kotlinx.coroutines.flow.Flow
@@ -35,8 +37,10 @@ fun WeatherRoute(
     onShowDailyDatesChanged: (Boolean) -> Unit = {},
     cityPreferences: CityPreferences? = null,
     language: Flow<LanguageSetting>? = null,
+    airQualityRepository: AirQualityRepository? = null,
+    alertRepository: WeatherAlertRepository? = null,
     viewModel: WeatherViewModel = viewModel {
-        WeatherViewModel(repository, cityPreferences, language)
+        WeatherViewModel(repository, cityPreferences, language, airQualityRepository, alertRepository)
     },
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()

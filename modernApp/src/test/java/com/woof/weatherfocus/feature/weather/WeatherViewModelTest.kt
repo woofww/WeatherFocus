@@ -1,11 +1,15 @@
 package com.woof.weatherfocus.feature.weather
 
 import com.woof.weatherfocus.core.model.FeaturedLocations
+import com.woof.weatherfocus.core.model.AirQuality
+import com.woof.weatherfocus.core.model.WeatherAlert
 import com.woof.weatherfocus.core.model.WeatherLocation
 import com.woof.weatherfocus.core.model.WeatherSnapshot
 import com.woof.weatherfocus.core.settings.CityPreferences
 import com.woof.weatherfocus.core.settings.LanguageSetting
+import com.woof.weatherfocus.data.weather.AirQualityRepository
 import com.woof.weatherfocus.data.weather.PreviewWeatherRepository
+import com.woof.weatherfocus.data.weather.WeatherAlertRepository
 import com.woof.weatherfocus.data.weather.WeatherRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +25,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -226,6 +231,31 @@ class WeatherViewModelTest {
         assertEquals(FeaturedLocations.all[1], resolveInitialCity(FeaturedLocations.all[1].id))
     }
 
+    @Test
+    fun `air quality failure does not break main weather`() = runTest(dispatcher) {
+        val viewModel = WeatherViewModel(
+            repository = SuccessRepository(PreviewWeatherRepository().weatherFor(FeaturedLocations.default)),
+            airQualityRepository = FailingAirQualityRepository,
+        )
+        viewModel.start(FeaturedLocations.default)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value is WeatherUiState.Content)
+        assertNull(viewModel.airQuality.value)
+    }
+
+    @Test
+    fun `alerts populate after successful main weather`() = runTest(dispatcher) {
+        val alert = WeatherAlert(title = "暴雨预警", detail = "注意防范")
+        val viewModel = WeatherViewModel(
+            repository = SuccessRepository(PreviewWeatherRepository().weatherFor(FeaturedLocations.default)),
+            alertRepository = FakeAlertRepository(listOf(alert)),
+        )
+        viewModel.start(FeaturedLocations.default)
+        advanceUntilIdle()
+        assertEquals(listOf(alert), viewModel.alerts.value)
+        assertTrue(viewModel.uiState.value is WeatherUiState.Content)
+    }
+
     private suspend fun snapshotFor(name: String): WeatherSnapshot =
         PreviewWeatherRepository().weatherFor(FeaturedLocations.default).copy(location = name)
 }
@@ -288,4 +318,14 @@ private class CountingRepository(
         calls++
         return snapshot
     }
+}
+
+private data object FailingAirQualityRepository : AirQualityRepository {
+    override suspend fun current(location: WeatherLocation): AirQuality? = error("air unavailable")
+}
+
+private class FakeAlertRepository(
+    private val result: List<WeatherAlert>,
+) : WeatherAlertRepository {
+    override suspend fun current(location: WeatherLocation): List<WeatherAlert> = result
 }

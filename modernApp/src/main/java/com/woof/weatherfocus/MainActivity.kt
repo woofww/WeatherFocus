@@ -22,7 +22,9 @@ import com.woof.weatherfocus.core.settings.AppPreferences
 import com.woof.weatherfocus.core.settings.LanguageSetting
 import com.woof.weatherfocus.core.settings.TemperatureUnit
 import com.woof.weatherfocus.data.weather.PreviewWeatherRepository
+import com.woof.weatherfocus.data.weather.QWeatherAirQualityRepository
 import com.woof.weatherfocus.data.weather.QWeatherRepository
+import com.woof.weatherfocus.data.weather.QWeatherWeatherAlertRepository
 import com.woof.weatherfocus.feature.weather.WeatherRoute
 import com.woof.weatherfocus.feature.weather.WeatherSettings
 import com.woof.weatherfocus.ui.motion.isReduceMotionEnabled
@@ -61,16 +63,22 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val appPreferences = AppPreferences(applicationContext)
-        val repository = if (
-            BuildConfig.QWEATHER_API_HOST.isNotBlank() && BuildConfig.QWEATHER_API_KEY.isNotBlank()
-        ) {
-            QWeatherRepository(
-                apiHost = BuildConfig.QWEATHER_API_HOST,
-                apiKey = BuildConfig.QWEATHER_API_KEY,
-                languageProvider = { appPreferences.language.first().qweatherLang() },
-            )
+        val hasQWeather = BuildConfig.QWEATHER_API_HOST.isNotBlank() && BuildConfig.QWEATHER_API_KEY.isNotBlank()
+        val languageProvider: suspend () -> String = { appPreferences.language.first().qweatherLang() }
+        val repository = if (hasQWeather) {
+            QWeatherRepository(BuildConfig.QWEATHER_API_HOST, BuildConfig.QWEATHER_API_KEY, languageProvider)
         } else {
             PreviewWeatherRepository()
+        }
+        val airQualityRepository = if (hasQWeather) {
+            QWeatherAirQualityRepository(BuildConfig.QWEATHER_API_HOST, BuildConfig.QWEATHER_API_KEY, languageProvider)
+        } else {
+            null
+        }
+        val alertRepository = if (hasQWeather) {
+            QWeatherWeatherAlertRepository(BuildConfig.QWEATHER_API_HOST, BuildConfig.QWEATHER_API_KEY, languageProvider)
+        } else {
+            null
         }
         setContent {
             val themeStyle by appPreferences.style.collectAsStateWithLifecycle(WeatherFocusThemeStyle.Focus)
@@ -116,6 +124,8 @@ class MainActivity : ComponentActivity() {
                         onShowDailyDatesChanged = { scope.launch { appPreferences.setShowDailyDates(it) } },
                         cityPreferences = appPreferences,
                         language = appPreferences.language,
+                        airQualityRepository = airQualityRepository,
+                        alertRepository = alertRepository,
                     )
                 }
             }
