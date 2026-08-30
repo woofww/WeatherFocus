@@ -60,6 +60,7 @@
     <string name="metric_humidity">Humidity</string>
     <string name="metric_visibility">Visibility</string>
     <string name="metric_air">Air</string>
+    <string name="metric_precipitation">Precipitation</string>
     <string name="metric_feels_like_short">FEELS</string>
     <string name="metric_humidity_short">HUM</string>
     <string name="metric_wind_short">WIND</string>
@@ -69,6 +70,7 @@
     <string name="day_detail_range">Daily range</string>
     <string name="day_detail_high">High</string>
     <string name="day_detail_low">Low</string>
+    <string name="altitude_profile_title">Altitude profile</string>
     <string name="condition_sunny">Sunny</string>
     <string name="condition_clear_night">Clear night</string>
     <string name="condition_partly_cloudy">Partly cloudy</string>

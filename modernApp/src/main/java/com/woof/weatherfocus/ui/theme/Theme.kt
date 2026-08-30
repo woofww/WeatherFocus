@@ -30,6 +30,7 @@ const val TabularFigures = "tnum"
 data class WeatherFocusColors(
     val background: Color,
     val surface: Color,
+    val surfaceElevated: Color,
     val primaryText: Color,
     val secondaryText: Color,
     val track: Color,
@@ -37,25 +38,39 @@ data class WeatherFocusColors(
     val energy: Color,
     val precipitation: Color,
     val warning: Color,
+    val glyphRing: Color,
+    val glyphArcStart: Color,
+    val glyphArcEnd: Color,
+    val skyGlow: Color,
+    val scrim: Color,
+    val shadow: Color,
     val isLight: Boolean,
 )
 
 private val FocusPalette = WeatherFocusColors(
     background = FocusBlack,
-    surface = Color(0xFF1B1B19),
+    surface = Color(0xFF171716),
+    surfaceElevated = Color(0xFF21201D),
     primaryText = WarmPaper,
-    secondaryText = WarmPaper.copy(alpha = .56f),
+    secondaryText = WarmPaper.copy(alpha = .60f),
     track = WarmPaper.copy(alpha = .16f),
     focus = SignalRed,
     energy = SolarAmber,
     precipitation = Color(0xFF78BBD6),
     warning = Color(0xFFFF7A59),
+    glyphRing = WarmPaper.copy(alpha = .16f),
+    glyphArcStart = SolarAmber,
+    glyphArcEnd = SignalRed,
+    skyGlow = SolarAmber,
+    scrim = Color(0x80000000),
+    shadow = Color(0x66000000),
     isLight = false,
 )
 
 private val PaperPalette = WeatherFocusColors(
     background = Color(0xFFF2F0E9),
-    surface = Color(0xFFE7E3D8),
+    surface = Color(0xFFEBE7DB),
+    surfaceElevated = Color(0xFFF6F3EC),
     primaryText = Color(0xFF171715),
     secondaryText = Color(0xFF66635D),
     track = Color(0xFF171715).copy(alpha = .14f),
@@ -63,12 +78,19 @@ private val PaperPalette = WeatherFocusColors(
     energy = Color(0xFFCC8A13),
     precipitation = Color(0xFF287A9D),
     warning = Color(0xFFB73525),
+    glyphRing = Color(0xFF171715).copy(alpha = .14f),
+    glyphArcStart = Color(0xFFCC8A13),
+    glyphArcEnd = Color(0xFFD84435),
+    skyGlow = Color(0xFFF3B63E),
+    scrim = Color(0x40171715),
+    shadow = Color(0x0F171715),
     isLight = true,
 )
 
 private val AtmospherePalette = WeatherFocusColors(
     background = Color(0xFF111820),
     surface = Color(0xFF1A2530),
+    surfaceElevated = Color(0xFF22303F),
     primaryText = Color(0xFFEAF1F4),
     secondaryText = Color(0xFF9BAAB2),
     track = Color(0xFFEAF1F4).copy(alpha = .15f),
@@ -76,6 +98,12 @@ private val AtmospherePalette = WeatherFocusColors(
     energy = Color(0xFFFFC65C),
     precipitation = Color(0xFF72C7E8),
     warning = Color(0xFFFF806C),
+    glyphRing = Color(0xFFEAF1F4).copy(alpha = .15f),
+    glyphArcStart = Color(0xFFFFC65C),
+    glyphArcEnd = Color(0xFFFF6557),
+    skyGlow = Color(0xFF72C7E8),
+    scrim = Color(0x80000000),
+    shadow = Color(0x66000000),
     isLight = false,
 )
 

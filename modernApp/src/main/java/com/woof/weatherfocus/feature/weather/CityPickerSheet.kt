@@ -47,7 +47,7 @@ internal fun CityPickerSheet(
     val recents = recentIds
         .mapNotNull { id -> FeaturedLocations.all.firstOrNull { it.id == id } }
         .filterNot { it.id in favoriteIds }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.surface, contentColor = colors.primaryText) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.surfaceElevated, contentColor = colors.primaryText) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
             Text(stringResource(R.string.city_picker_title), fontSize = 28.sp, fontWeight = FontWeight.Light)
             Text(stringResource(R.string.city_picker_hint), color = colors.secondaryText)

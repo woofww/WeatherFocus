@@ -41,7 +41,7 @@ internal fun DayDetailSheet(
     val colors = WeatherFocusThemeTokens.colors
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = colors.surface,
+        containerColor = colors.surfaceElevated,
         contentColor = colors.primaryText,
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 44.dp)) {

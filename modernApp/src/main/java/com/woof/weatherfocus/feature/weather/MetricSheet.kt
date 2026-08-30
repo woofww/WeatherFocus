@@ -22,7 +22,7 @@ import com.woof.weatherfocus.ui.theme.WeatherFocusThemeTokens
 @Composable
 internal fun MetricSheet(metric: WeatherMetric, onDismiss: () -> Unit) {
     val colors = WeatherFocusThemeTokens.colors
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.surface, contentColor = colors.primaryText) {
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = colors.surfaceElevated, contentColor = colors.primaryText) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 28.dp).padding(bottom = 36.dp)) {
             Text(stringResource(R.string.metric_detail_title), color = colors.secondaryText, fontSize = 12.sp)
             Spacer(Modifier.height(18.dp))

@@ -55,7 +55,7 @@ fun SettingsSheet(
     val colors = WeatherFocusThemeTokens.colors
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = colors.surface,
+        containerColor = colors.surfaceElevated,
         contentColor = colors.primaryText,
     ) {
         LazyColumn(

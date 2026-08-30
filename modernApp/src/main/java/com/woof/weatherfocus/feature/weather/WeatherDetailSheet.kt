@@ -4,17 +4,18 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -23,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -36,10 +38,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.woof.weatherfocus.R
 import com.woof.weatherfocus.core.format.formatTemperature
-import com.woof.weatherfocus.core.model.DailyForecast
-import com.woof.weatherfocus.core.model.HourlyForecast
-import com.woof.weatherfocus.core.model.WeatherSnapshot
 import com.woof.weatherfocus.core.model.AltitudeSource
+import com.woof.weatherfocus.core.model.HourlyForecast
+import com.woof.weatherfocus.core.model.WeatherMetricType
+import com.woof.weatherfocus.core.model.WeatherSnapshot
 import com.woof.weatherfocus.core.settings.TemperatureUnit
 import com.woof.weatherfocus.ui.theme.TabularFigures
 import com.woof.weatherfocus.ui.theme.WeatherFocusThemeTokens
@@ -47,8 +49,13 @@ import java.time.LocalTime
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
+/**
+ * v0.9 detail sheet: continuous card-less metric grid, altitude profile,
+ * sun orbit and the 24H temperature track (no duplicated 7D).
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WeatherDetailSheet(
@@ -59,13 +66,13 @@ fun WeatherDetailSheet(
     val colors = WeatherFocusThemeTokens.colors
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = colors.surface,
+        containerColor = colors.surfaceElevated,
         contentColor = colors.primaryText,
     ) {
         LazyColumn(
             modifier = Modifier.fillMaxWidth(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 24.dp, end = 24.dp, bottom = 44.dp),
-            verticalArrangement = Arrangement.spacedBy(28.dp),
+            contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 44.dp),
+            verticalArrangement = Arrangement.spacedBy(26.dp),
         ) {
             item {
                 Text(stringResource(R.string.details_title), color = colors.secondaryText, fontSize = 12.sp, letterSpacing = 1.2.sp)
@@ -81,58 +88,130 @@ fun WeatherDetailSheet(
                 )
                 Text(weather.summary, color = colors.secondaryText)
             }
-            item { PositionAndSun(weather) }
+            item { MetricGrid(weather, temperatureUnit) }
+            item { AltitudeProfile(weather) }
+            item { SunOrbit(weather.sunrise, weather.sunset) }
             item { TemperatureTrack(weather.hourly, temperatureUnit) }
-            item { PrecipitationPulse(weather.hourly) }
-            item { DailyRangeRail(weather.daily, temperatureUnit) }
         }
     }
 }
 
 @Composable
-private fun PositionAndSun(weather: WeatherSnapshot) {
+private fun MetricGrid(weather: WeatherSnapshot, temperatureUnit: TemperatureUnit) {
     val colors = WeatherFocusThemeTokens.colors
-    Column {
-        Text(stringResource(R.string.position_title), color = colors.secondaryText, fontSize = 12.sp, letterSpacing = 1.2.sp)
-        Spacer(Modifier.height(14.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PositionValue(
-                stringResource(R.string.longitude),
-                weather.longitude?.let { String.format(Locale.getDefault(), "%.4f°", it) } ?: "—",
-                Modifier.weight(1f),
-            )
-            PositionValue(
-                stringResource(R.string.latitude),
-                weather.latitude?.let { String.format(Locale.getDefault(), "%.4f°", it) } ?: "—",
-                Modifier.weight(1f),
-            )
-            PositionValue(
-                if (weather.altitudeSource == AltitudeSource.BarometerEstimate) stringResource(R.string.altitude_estimated) else stringResource(R.string.altitude),
-                weather.altitudeMeters?.let { String.format(Locale.getDefault(), if (weather.altitudeSource == AltitudeSource.BarometerEstimate) "~%.0f m" else "%.0f m", it) }
-                    ?: stringResource(R.string.altitude_unavailable),
-                Modifier.weight(1f),
-            )
+    val cells = buildList<Pair<String, String>> {
+        weather.metrics.forEach { metric ->
+            val label = when (metric.type) {
+                WeatherMetricType.FeelsLike -> stringResource(R.string.metric_feels_like)
+                WeatherMetricType.Humidity -> stringResource(R.string.metric_humidity)
+                WeatherMetricType.Visibility -> stringResource(R.string.metric_visibility)
+                WeatherMetricType.Air -> stringResource(R.string.metric_air)
+                WeatherMetricType.Wind -> metric.label
+            }
+            val value = when (metric.type) {
+                WeatherMetricType.FeelsLike -> formatTemperature(weather.feelsLike, temperatureUnit)
+                else -> metric.value
+            }
+            add(label to value)
         }
-        Spacer(Modifier.height(28.dp))
-        SunOrbit(weather.sunrise, weather.sunset)
-    }
-}
-
-
-@Composable
-private fun PositionValue(label: String, value: String, modifier: Modifier = Modifier) {
-    val colors = WeatherFocusThemeTokens.colors
-    Column(modifier) {
-        Text(
-            value,
-            color = colors.primaryText,
-            style = TextStyle(
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Medium,
-                fontFeatureSettings = TabularFigures,
-            ),
+        add(
+            stringResource(R.string.metric_precipitation) to
+                "${weather.hourly.maxOfOrNull { it.precipitation } ?: 0}%",
         )
-        Text(label.uppercase(), color = colors.secondaryText, fontSize = 10.sp, letterSpacing = .7.sp)
+        weather.longitude?.let {
+            add(stringResource(R.string.longitude) to String.format(Locale.getDefault(), "%.4f°", it))
+        }
+        weather.latitude?.let {
+            add(stringResource(R.string.latitude) to String.format(Locale.getDefault(), "%.4f°", it))
+        }
+    }
+    val rows = cells.chunked(2)
+    Column(Modifier.fillMaxWidth()) {
+        rows.forEachIndexed { rowIndex, row ->
+            Row(Modifier.fillMaxWidth()) {
+                row.forEachIndexed { colIndex, (label, value) ->
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .padding(horizontal = 12.dp, vertical = 11.dp),
+                    ) {
+                        Text(
+                            value,
+                            color = colors.primaryText,
+                            style = TextStyle(
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Medium,
+                                fontFeatureSettings = TabularFigures,
+                            ),
+                        )
+                        Text(label.uppercase(), color = colors.secondaryText, fontSize = 9.sp, letterSpacing = .8.sp)
+                    }
+                    if (colIndex == 0 && row.size == 2) {
+                        VerticalDivider(
+                            color = colors.track,
+                            modifier = Modifier.height(48.dp).align(Alignment.CenterVertically),
+                        )
+                    }
+                }
+            }
+            if (rowIndex != rows.lastIndex) HorizontalDivider(color = colors.track)
+        }
+    }
+}
+
+@Composable
+private fun AltitudeProfile(weather: WeatherSnapshot) {
+    val colors = WeatherFocusThemeTokens.colors
+    val altitude = weather.altitudeMeters
+    val unavailableLabel = stringResource(R.string.altitude_unavailable)
+    val sourceLabel =
+        if (weather.altitudeSource == AltitudeSource.BarometerEstimate) {
+            stringResource(R.string.altitude_estimated)
+        } else {
+            stringResource(R.string.altitude)
+        }
+    val valueLabel = altitude?.let { "${it.roundToInt()} m" } ?: unavailableLabel
+    val upper = maxOf(500, (altitude?.toFloat()?.times(1.6f)?.roundToInt() ?: 0))
+    Column {
+        ChartTitle(stringResource(R.string.altitude_profile_title), valueLabel)
+        Spacer(Modifier.height(10.dp))
+        Canvas(
+            Modifier
+                .fillMaxWidth()
+                .height(72.dp)
+                .semantics {
+                    contentDescription = altitude?.let { "Altitude $it meters" } ?: unavailableLabel
+                },
+        ) {
+            val stroke = 1.5.dp.toPx()
+            val ridge = Path().apply {
+                moveTo(0f, size.height)
+                cubicTo(size.width * .22f, size.height * .88f, size.width * .34f, size.height * .30f, size.width * .50f, size.height * .42f)
+                cubicTo(size.width * .66f, size.height * .54f, size.width * .82f, size.height * .86f, size.width, size.height)
+            }
+            drawPath(ridge, colors.glyphRing, style = Stroke(stroke, cap = StrokeCap.Round))
+            drawLine(
+                colors.track,
+                Offset(0f, size.height - stroke),
+                Offset(size.width, size.height - stroke),
+                stroke,
+                StrokeCap.Round,
+            )
+            if (altitude != null) {
+                val ratio = (altitude.toFloat() / upper).coerceIn(0f, 1f)
+                val x = size.width * .34f
+                val y = size.height - ratio * (size.height * .72f) - 4.dp.toPx()
+                drawCircle(colors.focus.copy(alpha = .14f), 9.dp.toPx(), Offset(x, y))
+                drawCircle(colors.focus, 4.dp.toPx(), Offset(x, y))
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Row(Modifier.fillMaxWidth()) {
+            Text("0 m", color = colors.secondaryText, fontSize = 9.sp)
+            Spacer(Modifier.weight(1f))
+            Text("$upper m", color = colors.secondaryText, fontSize = 9.sp)
+        }
+        Text(sourceLabel, color = colors.secondaryText, fontSize = 9.sp)
     }
 }
 
@@ -143,12 +222,17 @@ private fun SunOrbit(sunrise: String?, sunset: String?) {
     Column {
         ChartTitle(stringResource(R.string.sun_title), "${sunrise ?: unavailable} — ${sunset ?: unavailable}")
         Spacer(Modifier.height(12.dp))
-        Canvas(Modifier.fillMaxWidth().height(118.dp).semantics {
-            contentDescription = "${sunrise ?: unavailable}, ${sunset ?: unavailable}"
-        }) {
+        Canvas(
+            Modifier
+                .fillMaxWidth()
+                .height(92.dp)
+                .semantics {
+                    contentDescription = "${sunrise ?: unavailable}, ${sunset ?: unavailable}"
+                },
+        ) {
             val padding = 12.dp.toPx()
             val radius = (size.width - padding * 2) / 2f
-            val baseY = size.height - 12.dp.toPx()
+            val baseY = size.height - 10.dp.toPx()
             drawArc(
                 color = colors.track,
                 startAngle = 180f,
@@ -156,27 +240,32 @@ private fun SunOrbit(sunrise: String?, sunset: String?) {
                 useCenter = false,
                 topLeft = Offset(padding, baseY - radius),
                 size = androidx.compose.ui.geometry.Size(radius * 2, radius * 2),
-                style = Stroke(4.dp.toPx(), cap = StrokeCap.Round),
+                style = Stroke(2.dp.toPx(), cap = StrokeCap.Round),
             )
             val rise = sunrise?.toMinutes()
             val set = sunset?.toMinutes()
             if (rise != null && set != null && set > rise) {
                 val progress = ((LocalTime.now().hour * 60 + LocalTime.now().minute - rise).toFloat() / (set - rise)).coerceIn(0f, 1f)
                 drawArc(
-                    color = colors.energy,
+                    brush = Brush.linearGradient(
+                        colors = listOf(colors.glyphArcStart, colors.glyphArcEnd),
+                        start = Offset(padding, baseY - radius),
+                        end = Offset(size.width - padding, baseY - radius),
+                    ),
                     startAngle = 180f,
                     sweepAngle = 180f * progress,
                     useCenter = false,
                     topLeft = Offset(padding, baseY - radius),
                     size = androidx.compose.ui.geometry.Size(radius * 2, radius * 2),
-                    style = Stroke(4.dp.toPx(), cap = StrokeCap.Round),
+                    style = Stroke(2.dp.toPx(), cap = StrokeCap.Round),
                 )
                 val angle = PI - progress * PI
                 val point = Offset(
                     x = center.x + radius * cos(angle).toFloat(),
                     y = baseY - radius * sin(angle).toFloat(),
                 )
-                drawCircle(colors.focus, 7.dp.toPx(), point)
+                drawCircle(colors.glyphArcEnd.copy(alpha = .14f), 9.dp.toPx(), point)
+                drawCircle(colors.glyphArcEnd, 4.5.dp.toPx(), point)
             }
         }
         Row(Modifier.fillMaxWidth()) {
@@ -202,7 +291,9 @@ private fun TemperatureTrack(hourly: List<HourlyForecast>, temperatureUnit: Temp
         Spacer(Modifier.height(16.dp))
         val description = hourly.joinToString { "${it.time} ${formatTemperature(it.temperature, temperatureUnit)}" }
         Canvas(
-            Modifier.fillMaxWidth().height(150.dp)
+            Modifier
+                .fillMaxWidth()
+                .height(150.dp)
                 .semantics { contentDescription = description }
                 .pointerInput(hourly) {
                     detectTapGestures { offset ->
@@ -235,61 +326,6 @@ private fun TemperatureTrack(hourly: List<HourlyForecast>, temperatureUnit: Temp
         }
     }
 }
-
-@Composable
-private fun PrecipitationPulse(hourly: List<HourlyForecast>) {
-    val colors = WeatherFocusThemeTokens.colors
-    Column {
-        ChartTitle(stringResource(R.string.chart_precipitation), "${hourly.maxOfOrNull { it.precipitation } ?: 0}%")
-        Spacer(Modifier.height(16.dp))
-        Canvas(Modifier.fillMaxWidth().height(92.dp).semantics {
-            contentDescription = hourly.joinToString { "${it.time} ${it.precipitation}%" }
-        }) {
-            if (hourly.isEmpty()) return@Canvas
-            val slot = size.width / hourly.size
-            hourly.forEachIndexed { index, hour ->
-                val intensity = hour.precipitation / 100f
-                val x = slot * index + slot / 2
-                val count = 1 + (intensity * 5).toInt()
-                repeat(count) { dot ->
-                    val y = size.height - 8.dp.toPx() - dot * 12.dp.toPx()
-                    drawCircle(
-                        colors.precipitation.copy(alpha = .25f + intensity * .75f),
-                        (2.5f + intensity * 3f).dp.toPx(),
-                        Offset(x, y),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DailyRangeRail(daily: List<DailyForecast>, temperatureUnit: TemperatureUnit) {
-    val colors = WeatherFocusThemeTokens.colors
-    if (daily.isEmpty()) return
-    val globalMin = daily.minOf { it.low }
-    val globalMax = daily.maxOf { it.high }
-    val range = (globalMax - globalMin).coerceAtLeast(1)
-    Column {
-        ChartTitle(stringResource(R.string.chart_daily_range), "${formatTemperature(globalMin, temperatureUnit)} — ${formatTemperature(globalMax, temperatureUnit)}")
-        Spacer(Modifier.height(12.dp))
-        daily.forEach { day ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(day.day, color = colors.secondaryText, modifier = Modifier.weight(.28f), fontSize = 13.sp)
-                Canvas(Modifier.weight(.72f).height(20.dp).semantics { contentDescription = "${day.day} ${formatTemperature(day.low, temperatureUnit)} ${formatTemperature(day.high, temperatureUnit)}" }) {
-                    val y = center.y
-                    drawLine(colors.track, Offset(0f, y), Offset(size.width, y), 4.dp.toPx(), StrokeCap.Round)
-                    val start = size.width * (day.low - globalMin) / range
-                    val end = size.width * (day.high - globalMin) / range
-                    drawLine(colors.energy, Offset(start, y), Offset(end, y), 6.dp.toPx(), StrokeCap.Round)
-                    drawCircle(colors.focus, 4.dp.toPx(), Offset(end, y))
-                }
-            }
-        }
-    }
-}
-
 
 @Composable
 private fun ChartTitle(title: String, value: String) {

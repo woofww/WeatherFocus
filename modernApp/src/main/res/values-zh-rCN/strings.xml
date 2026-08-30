@@ -61,6 +61,7 @@
     <string name="metric_humidity">湿度</string>
     <string name="metric_visibility">能见度</string>
     <string name="metric_air">空气</string>
+    <string name="metric_precipitation">降水</string>
     <string name="metric_feels_like_short">体感</string>
     <string name="metric_humidity_short">湿度</string>
     <string name="metric_wind_short">风</string>
@@ -70,6 +71,7 @@
     <string name="day_detail_range">每日温区</string>
     <string name="day_detail_high">最高</string>
     <string name="day_detail_low">最低</string>
+    <string name="altitude_profile_title">海拔剖面</string>
     <string name="condition_sunny">晴</string>
     <string name="condition_clear_night">夜间晴</string>
     <string name="condition_partly_cloudy">晴间多云</string>
