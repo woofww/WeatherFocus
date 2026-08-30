@@ -50,7 +50,6 @@ fun WeatherRoute(
         scope.launch {
             val location = locationProvider.currentWeatherLocation()
             if (location == null) {
-                viewModel.start()
                 Toast.makeText(context, R.string.location_unavailable, Toast.LENGTH_LONG).show()
             } else {
                 viewModel.selectLocation(location)
@@ -60,9 +59,11 @@ fun WeatherRoute(
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) { result ->
-        if (result.values.any { it }) loadCurrentLocation()
-        else {
-            viewModel.start()
+        // This launcher only runs after the user explicitly taps "Current location";
+        // denial keeps the current city and UI (P1-1), never loops.
+        if (result.values.any { it }) {
+            loadCurrentLocation()
+        } else {
             Toast.makeText(context, R.string.location_permission_denied, Toast.LENGTH_LONG).show()
         }
     }
@@ -71,8 +72,9 @@ fun WeatherRoute(
         else permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
     }
     LaunchedEffect(viewModel) {
-        if (locationProvider.hasPermission()) loadCurrentLocation()
-        else permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        // Startup, Activity recreate, theme/language switches must never request
+        // location automatically; restore the persisted/default city instead (P1-1).
+        viewModel.start()
     }
     WeatherScreen(
         uiState = uiState,

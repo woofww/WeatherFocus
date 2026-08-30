@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 sealed interface WeatherUiState {
@@ -69,13 +70,27 @@ class WeatherViewModel(
         }
     }
 
-    fun start(location: WeatherLocation = FeaturedLocations.default) {
+    fun start(location: WeatherLocation? = null) {
         if (hasStarted) return
         hasStarted = true
-        selectedLocation = location
-        _selectedLocationId.value = location.id
-        recordVisit(location)
-        refresh()
+        if (location != null) {
+            selectedLocation = location
+            _selectedLocationId.value = location.id
+            recordVisit(location)
+            refresh()
+        } else {
+            // Startup must not request location: restore the last selected city
+            // when available, otherwise fall back to the safe default (P1-1).
+            viewModelScope.launch {
+                val savedId = cityPreferences?.currentCityId?.first()
+                val resolved = resolveInitialCity(savedId)
+                selectedLocation = resolved
+                _selectedLocationId.value = resolved.id
+                recordVisit(resolved)
+                persistCurrentCity(resolved)
+                refresh()
+            }
+        }
     }
 
     fun refresh() {
@@ -107,6 +122,7 @@ class WeatherViewModel(
         _selectedLocationId.value = location.id
         _uiState.value = WeatherUiState.Loading
         recordVisit(location)
+        persistCurrentCity(location)
         refresh()
     }
 
@@ -128,7 +144,15 @@ class WeatherViewModel(
         viewModelScope.launch { cityPreferences?.setRecentCityIds(next) }
     }
 
+    private fun persistCurrentCity(location: WeatherLocation) {
+        viewModelScope.launch { cityPreferences?.setCurrentCityId(location.id) }
+    }
+
     private companion object {
         const val MAX_RECENT_CITIES = 8
     }
 }
+
+/** Resolves the initial city from a persisted id, falling back to the safe default. */
+fun resolveInitialCity(savedId: String?): WeatherLocation =
+    FeaturedLocations.all.firstOrNull { it.id == savedId } ?: FeaturedLocations.default

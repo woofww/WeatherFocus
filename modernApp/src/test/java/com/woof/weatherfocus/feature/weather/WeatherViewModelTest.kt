@@ -167,6 +167,65 @@ class WeatherViewModelTest {
         assertEquals(2, repository.calls)
     }
 
+    @Test
+    fun `start without persisted city uses the default city`() = runTest(dispatcher) {
+        val preferences = FakeCityPreferences()
+        val repository = CountingRepository(PreviewWeatherRepository().weatherFor(FeaturedLocations.default))
+        val viewModel = WeatherViewModel(repository = repository, cityPreferences = preferences)
+        viewModel.start()
+        advanceUntilIdle()
+        assertEquals(FeaturedLocations.default.id, viewModel.selectedLocationId.value)
+        assertEquals(1, repository.calls)
+    }
+
+    @Test
+    fun `start restores the persisted city`() = runTest(dispatcher) {
+        val preferences = FakeCityPreferences().apply { currentCityId.value = FeaturedLocations.all[1].id }
+        val viewModel = WeatherViewModel(
+            repository = SuccessRepository(PreviewWeatherRepository().weatherFor(FeaturedLocations.default)),
+            cityPreferences = preferences,
+        )
+        viewModel.start()
+        advanceUntilIdle()
+        assertEquals(FeaturedLocations.all[1].id, viewModel.selectedLocationId.value)
+    }
+
+    @Test
+    fun `selecting a city persists it as the current city`() = runTest(dispatcher) {
+        val preferences = FakeCityPreferences()
+        val viewModel = WeatherViewModel(
+            repository = SuccessRepository(PreviewWeatherRepository().weatherFor(FeaturedLocations.default)),
+            cityPreferences = preferences,
+        )
+        viewModel.start(FeaturedLocations.all[0])
+        advanceUntilIdle()
+        viewModel.selectLocation(FeaturedLocations.all[2])
+        advanceUntilIdle()
+        assertEquals(FeaturedLocations.all[2].id, preferences.currentCityId.value)
+    }
+
+    @Test
+    fun `denying location keeps the restored city and state`() = runTest(dispatcher) {
+        val preferences = FakeCityPreferences().apply { currentCityId.value = FeaturedLocations.all[1].id }
+        val viewModel = WeatherViewModel(
+            repository = SuccessRepository(PreviewWeatherRepository().weatherFor(FeaturedLocations.default)),
+            cityPreferences = preferences,
+        )
+        viewModel.start()
+        advanceUntilIdle()
+        // Permission denied: the UI never calls selectLocation/start, so the city and
+        // content state stay untouched (P1-1).
+        assertEquals(FeaturedLocations.all[1].id, viewModel.selectedLocationId.value)
+        assertTrue(viewModel.uiState.value is WeatherUiState.Content)
+    }
+
+    @Test
+    fun `resolve initial city falls back to default when id is unknown`() {
+        assertEquals(FeaturedLocations.default, resolveInitialCity(null))
+        assertEquals(FeaturedLocations.default, resolveInitialCity("unknown-id"))
+        assertEquals(FeaturedLocations.all[1], resolveInitialCity(FeaturedLocations.all[1].id))
+    }
+
     private suspend fun snapshotFor(name: String): WeatherSnapshot =
         PreviewWeatherRepository().weatherFor(FeaturedLocations.default).copy(location = name)
 }
@@ -203,6 +262,7 @@ private class GatedRepository : WeatherRepository {
 private class FakeCityPreferences : CityPreferences {
     override val favoriteCityIds = MutableStateFlow<Set<String>>(emptySet())
     override val recentCityIds = MutableStateFlow<List<String>>(emptyList())
+    override val currentCityId = MutableStateFlow<String?>(null)
 
 
     override suspend fun setFavoriteCityIds(ids: Set<String>) {
@@ -211,6 +271,10 @@ private class FakeCityPreferences : CityPreferences {
 
     override suspend fun setRecentCityIds(ids: List<String>) {
         recentCityIds.value = ids
+    }
+
+    override suspend fun setCurrentCityId(id: String) {
+        currentCityId.value = id
     }
 }
 

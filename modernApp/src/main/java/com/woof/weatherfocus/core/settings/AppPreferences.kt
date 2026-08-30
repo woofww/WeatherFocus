@@ -50,6 +50,10 @@ class AppPreferences(private val context: Context) : CityPreferences {
         RecentCityCodec.decode(preferences[RECENT_CITY_IDS_KEY])
     }
 
+    override val currentCityId: Flow<String?> = context.weatherFocusDataStore.data.map { preferences ->
+        preferences[CURRENT_CITY_ID_KEY]
+    }
+
     suspend fun setStyle(style: WeatherFocusThemeStyle) {
         context.weatherFocusDataStore.edit { it[THEME_KEY] = style.name }
     }
@@ -78,6 +82,10 @@ class AppPreferences(private val context: Context) : CityPreferences {
         context.weatherFocusDataStore.edit { it[RECENT_CITY_IDS_KEY] = RecentCityCodec.encode(ids) }
     }
 
+    override suspend fun setCurrentCityId(id: String) {
+        context.weatherFocusDataStore.edit { it[CURRENT_CITY_ID_KEY] = id }
+    }
+
     private companion object {
         val THEME_KEY = stringPreferencesKey("theme_style")
         val SHOW_DAILY_DATES_KEY = booleanPreferencesKey("show_daily_dates")
@@ -86,5 +94,6 @@ class AppPreferences(private val context: Context) : CityPreferences {
         val LAUNCHER_ICON_KEY = stringPreferencesKey("launcher_icon")
         val FAVORITE_CITY_IDS_KEY = stringSetPreferencesKey("favorite_city_ids")
         val RECENT_CITY_IDS_KEY = stringPreferencesKey("recent_city_ids")
+        val CURRENT_CITY_ID_KEY = stringPreferencesKey("current_city_id")
     }
 }

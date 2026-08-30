@@ -6,7 +6,9 @@ import kotlinx.coroutines.flow.Flow
 interface CityPreferences {
     val favoriteCityIds: Flow<Set<String>>
     val recentCityIds: Flow<List<String>>
+    val currentCityId: Flow<String?>
 
     suspend fun setFavoriteCityIds(ids: Set<String>)
     suspend fun setRecentCityIds(ids: List<String>)
+    suspend fun setCurrentCityId(id: String)
 }
