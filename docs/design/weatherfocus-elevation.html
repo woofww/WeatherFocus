@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WeatherFocus · 视觉提升交互原型</title>
+<style>
+  :root{
+    --bg:#10100F; --surface:#1B1B19; --text:#F1F0EA; --text-2:rgba(241,240,234,.56);
+    --line:rgba(241,240,234,.12); --track:rgba(241,240,234,.16);
+    --focus:#E44C3B; --energy:#F3B63E; --precip:#78BBD6;
+    --sky:rgba(243,182,62,.06); --page:#0B0B0A;
+    --phone-border:rgba(255,255,255,.14); --shadow:0 40px 90px rgba(0,0,0,.55);
+    --focus-glow:rgba(228,76,59,.16); --rail-a:rgba(241,240,234,.32); --rail-b:rgba(241,240,234,.60);
+  }
+  body[data-theme="paper"]{
+    --bg:#F2F0E9; --surface:#EDE9DE; --text:#171715; --text-2:rgba(23,23,21,.58);
+    --line:rgba(23,23,21,.11); --track:rgba(23,23,21,.14);
+    --focus:#D84435; --energy:#CC8A13; --precip:#287A9D;
+    --sky:rgba(204,138,19,.06); --page:#E7E4DB;
+    --phone-border:rgba(0,0,0,.10); --shadow:0 40px 90px rgba(60,52,38,.35);
+    --focus-glow:rgba(216,68,53,.15); --rail-a:rgba(23,23,21,.28); --rail-b:rgba(23,23,21,.52);
+  }
+  body[data-theme="atmosphere"]{
+    --bg:#111820; --surface:#1A2530; --text:#EAF1F4; --text-2:rgba(234,241,244,.60);
+    --line:rgba(234,241,244,.12); --track:rgba(234,241,244,.16);
+    --focus:#FF6557; --energy:#FFC65C; --precip:#72C7E8;
+    --sky:rgba(114,199,232,.07); --page:#0D141B;
+    --phone-border:rgba(255,255,255,.14); --shadow:0 40px 90px rgba(0,0,0,.55);
+    --focus-glow:rgba(255,101,87,.16); --rail-a:rgba(234,241,244,.30); --rail-b:rgba(234,241,244,.56);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:var(--page); color:var(--text);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:14px; padding:24px 12px; min-height:100%;
+    -webkit-font-smoothing:antialiased; transition:background .3s ease;
+  }
+  .toolbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center}
+  .toolbar .cap{font-size:10px;letter-spacing:2.2px;color:var(--text-2);font-weight:600;text-transform:uppercase}
+  .switch{display:flex;gap:3px;padding:4px;border-radius:999px;background:rgba(128,128,128,.16)}
+  .switch button{border:0;background:transparent;color:var(--text-2);font:inherit;font-size:12px;font-weight:600;letter-spacing:1.2px;padding:7px 15px;border-radius:999px;cursor:pointer;transition:color .2s,background .2s}
+  .switch button.active{background:var(--text);color:var(--bg)}
+  .hint{font-size:11px;color:var(--text-2);letter-spacing:.4px;text-align:center;max-width:480px;line-height:1.5}
+  .phone{
+    width:390px;height:844px;border-radius:44px;overflow:hidden;position:relative;
+    background:var(--bg);border:1px solid var(--phone-border);box-shadow:var(--shadow);
+    transition:background .3s ease;
+  }
+  .status{height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 30px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;position:relative;z-index:3}
+  .status .grp{display:flex;align-items:center;gap:6px}
+  .status svg{width:13px;height:13px;display:block}
+  .screen{position:relative;height:calc(100% - 32px);overflow:hidden}
+  .sky{position:absolute;top:0;left:0;right:0;height:250px;background:radial-gradient(115% 95% at 80% -10%,var(--sky),transparent 62%);pointer-events:none}
+  /* 首页视图 */
+  .view{position:absolute;inset:0}
+  .view-home{display:flex;flex-direction:column;padding:0 24px;overflow:hidden;transition:opacity .22s ease,transform .22s ease}
+  .view-home.v-out{opacity:0;transform:translateX(-14px)}
+  .spacer{flex:1}
+  /* Hero top */
+  .hero-top{display:flex;align-items:flex-start;justify-content:space-between;margin-top:10px}
+  .place{font-size:13px;font-weight:600;letter-spacing:2.4px}
+  .place .pin{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--focus);margin-right:7px;vertical-align:2.5px}
+  .updated{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:10px;letter-spacing:1px;color:var(--text-2)}
+  .updated::before{content:"";width:3px;height:3px;border-radius:50%;background:var(--precip)}
+  .head-actions{display:flex;align-items:center;gap:10px}
+  .ring{position:relative;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--track);cursor:pointer;transition:border-color .2s}
+  .ring:hover{border-color:var(--text-2)}
+  .ring::after{content:"";position:absolute;inset:0;margin:auto;width:6px;height:6px;border-radius:50%;background:var(--focus)}
+  .ring .arc{position:absolute;inset:-1px;border-radius:50%;border-top:1.5px solid var(--energy);transform:rotate(38deg)}
+  .gear{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--track);display:grid;place-items:center;cursor:pointer;color:var(--text-2);transition:color .2s,border-color .2s}
+  .gear:hover{color:var(--text);border-color:var(--text-2)}
+  .gear svg{width:15px;height:15px}
+  /* Hero now */
+  .hero-now{display:flex;align-items:center;margin-top:16px}
+  .temp-block{flex:1;min-width:0;cursor:pointer}
+  .temp{font-size:86px;font-weight:200;line-height:.9;letter-spacing:0;font-variant-numeric:tabular-nums}
+  .temp .deg{font-size:.4em;font-weight:300;letter-spacing:0;vertical-align:.4em;margin-left:2px}
+  .cond{margin-top:10px;font-size:12px;font-weight:500;letter-spacing:3.4px}
+  .hilo{margin-top:8px;font-size:14px;color:var(--text-2);font-variant-numeric:tabular-nums;letter-spacing:.6px}
+  .glyph{width:82px;height:82px;position:relative;flex:none;cursor:pointer;z-index:2}
+  .glyph svg{position:absolute;inset:0;width:100%;height:100%}
+  .glyph .gv{display:none}
+  .glyph .gv.on{display:block}
+  /* 无边界天气场：覆盖右上角整片区域，颜色、纹理和节奏随天气变化。 */
+  .wsky{
+    position:absolute;top:-58px;right:-34px;width:430px;height:318px;
+    pointer-events:none;z-index:0;overflow:hidden;transform-origin:82% 16%;
+  }
+  .wsky::before,.wsky::after{content:"";position:absolute;inset:-30px;will-change:transform,opacity}
+  .wsky::before{
+    background:
+      radial-gradient(ellipse 66% 58% at 88% 10%,var(--wg1),transparent 72%),
+      radial-gradient(ellipse 82% 76% at 104% 44%,var(--wg2),transparent 76%);
+    filter:blur(25px);opacity:.58;
+  }
+  .wsky::after{
+    opacity:0;
+    -webkit-mask-image:radial-gradient(ellipse 74% 90% at 100% 0,#000 0 48%,rgba(0,0,0,.6) 68%,transparent 94%);
+    mask-image:radial-gradient(ellipse 74% 90% at 100% 0,#000 0 48%,rgba(0,0,0,.6) 68%,transparent 94%);
+  }
+  .wsky.w-clear{--wg1:rgba(243,182,62,.38);--wg2:rgba(228,76,59,.12)}
+  .wsky.w-clear::before{animation:wbr 7.2s ease-in-out infinite}
+  .wsky.w-moon{--wg1:rgba(143,176,207,.32);--wg2:rgba(66,95,122,.12)}
+  .wsky.w-moon::before{animation:wbr 11s ease-in-out infinite}
+  .wsky.w-cloud{--wg1:rgba(190,200,212,.29);--wg2:rgba(126,140,153,.13)}
+  .wsky.w-cloud::before{animation:wdrift 10s ease-in-out infinite}
+  .wsky.w-cloud::after{
+    opacity:.10;background:linear-gradient(165deg,transparent 34%,var(--text) 35%,transparent 39%,var(--text) 54%,transparent 59%);
+    filter:blur(18px);animation:wdrift 13s ease-in-out infinite reverse;
+  }
+  .wsky.w-rain{--wg1:rgba(120,187,214,.38);--wg2:rgba(46,91,122,.15)}
+  .wsky.w-rain::before{animation:wpulse 4.2s ease-in-out infinite}
+  .wsky.w-rain::after{
+    opacity:.10;background:repeating-linear-gradient(112deg,transparent 0 27px,rgba(120,187,214,.52) 28px 29px,transparent 30px 46px);
+    animation:wrain 2.6s linear infinite;
+  }
+  .wsky.w-snow{--wg1:rgba(201,220,232,.34);--wg2:rgba(143,166,184,.12)}
+  .wsky.w-snow::before{animation:wflick 4.8s ease-in-out infinite}
+  .wsky.w-snow::after{
+    opacity:.16;background-image:radial-gradient(circle,rgba(241,248,252,.8) 0 1px,transparent 1.4px);
+    background-size:28px 28px;animation:wsnow 8s linear infinite;
+  }
+  .wsky.w-storm{--wg1:rgba(159,180,200,.32);--wg2:rgba(60,80,112,.16)}
+  .wsky.w-storm::before{animation:wstorm 4.6s ease-in-out infinite}
+  @keyframes wbr{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-4px,3px) scale(1.035)}}
+  @keyframes wdrift{0%,100%{transform:translate(-6px,0)}50%{transform:translate(12px,-5px)}}
+  @keyframes wpulse{0%,100%{transform:scale(1);opacity:.58}50%{transform:scale(1.025);opacity:.45}}
+  @keyframes wflick{0%,100%{opacity:.5}48%{opacity:.6}72%{opacity:.46}}
+  @keyframes wrain{from{transform:translate(0,-18px)}to{transform:translate(-15px,24px)}}
+  @keyframes wsnow{from{transform:translate(0,-18px)}to{transform:translate(-8px,20px)}}
+  @keyframes wstorm{0%,76%,100%{opacity:.48}78%{opacity:.7}82%{opacity:.5}86%{opacity:.66}}
+  body[data-theme="paper"] .wsky::before{opacity:.32}
+  body[data-theme="paper"] .wsky::after{opacity:.09}
+  body[data-theme="atmosphere"] .wsky::before{opacity:.48}
+  /* Metrics */
+  .metrics{margin-top:14px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;padding:8px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .metric{display:flex;align-items:center;justify-content:center;gap:5px;cursor:pointer;padding:5px 3px;transition:background .18s;white-space:nowrap;position:relative;min-width:0}
+  .metric + .metric::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:1px;background:var(--line)}
+  .metric:hover{background:var(--track)}
+  .metric svg{width:13px;height:13px;color:var(--text-2);flex:none}
+  .metric .v{font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:0}
+  .metric .v small{font-size:10px;font-weight:400;color:var(--text-2);margin-left:1px}
+  .metric .l{font-size:8px;letter-spacing:.7px;color:var(--text-2);font-weight:600;overflow:hidden;text-overflow:ellipsis}
+  /* Sections */
+  .sec-label{font-size:10px;letter-spacing:2.4px;color:var(--text-2);font-weight:600}
+  /* 24H */
+  .hours{margin-top:11px}
+  .sec-head{display:flex;align-items:center;justify-content:space-between}
+  .sec-readout{font-size:9px;letter-spacing:1px;color:var(--text-2);font-variant-numeric:tabular-nums}
+  .curve-wrap{height:32px;margin-top:6px;position:relative}
+  .curve{width:100%;height:30px;display:block}
+  .curve-cursor{position:absolute;left:0;top:12px;width:8px;height:8px;border-radius:50%;background:var(--focus);box-shadow:0 0 0 5px var(--focus-glow);transform:translate(-50%,-50%);transition:left .22s ease,top .22s ease}
+  .hours-row{display:flex;justify-content:space-between;margin-top:2px}
+  .hour{display:flex;flex-direction:column;align-items:center;gap:5px;width:15%;cursor:pointer;border-radius:10px;padding:2px 0;transition:background .18s}
+  .hour:hover{background:var(--track)}
+  .hour .t{font-size:10px;letter-spacing:.4px;color:var(--text-2);font-variant-numeric:tabular-nums}
+  .hour.now .t{color:var(--text);font-weight:600}
+  .hour .ic{width:14px;height:14px;color:var(--text-2)}
+  .hour .dot{width:5px;height:5px;border-radius:50%;background:var(--track)}
+  .hour.now .dot{background:var(--focus);box-shadow:0 0 0 4px var(--focus-glow)}
+  .hour .tmp{font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
+  .hour .pop{font-size:9px;height:11px;line-height:11px;color:var(--precip);font-variant-numeric:tabular-nums}
+  /* 7D */
+  .days{margin-top:10px}
+  .day-rows{margin-top:6px}
+  .day-row{display:flex;align-items:center;height:34px;position:relative;cursor:pointer;border-radius:6px;padding:0 4px;margin:0 -4px;transition:background .18s}
+  .day-row:hover{background:var(--track)}
+  .day-row + .day-row::before{content:"";position:absolute;left:4px;right:4px;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--line) 12%,var(--line) 88%,transparent)}
+  .day-name{width:74px;font-size:13px;letter-spacing:.2px;line-height:1.3}
+  .day-name .dn{display:block}
+  .day-name .date{display:block;font-size:9px;color:var(--text-2);margin-top:1px;letter-spacing:.3px}
+  .day-row.today .dn{color:var(--focus);font-weight:600}
+  .day-row.today .dn::before{content:"";display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--focus);margin-right:6px;vertical-align:1.5px}
+  .day-ic{width:18px;height:18px;color:var(--text-2);flex:none}
+  .rail{flex:1;height:4px;border-radius:2px;background:var(--track);margin:0 12px;position:relative}
+  .rail .seg{position:absolute;top:0;height:100%;border-radius:2px;background:linear-gradient(90deg,var(--rail-a),var(--rail-b))}
+  .day-row.today .rail .seg{background:linear-gradient(90deg,var(--focus),var(--energy))}
+  .rail .seg::before,.rail .seg::after{content:"";position:absolute;top:50%;width:4px;height:4px;border-radius:50%;background:var(--text);transform:translateY(-50%)}
+  .rail .seg::before{left:-1px}.rail .seg::after{right:-1px}
+  .day-row.today .rail .seg::before,.day-row.today .rail .seg::after{background:var(--focus)}
+  .low{width:34px;text-align:right;color:var(--text-2);font-size:13px;font-variant-numeric:tabular-nums}
+  .high{width:40px;text-align:right;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
+  /* Today */
+  .today{margin-top:10px;border-top:1px solid var(--line);padding-top:12px;display:flex;gap:12px;align-items:flex-start;cursor:pointer}
+  .today .tdot{flex:none;width:6px;height:6px;border-radius:50%;background:var(--focus);margin-top:6px;box-shadow:0 0 0 4px var(--focus-glow)}
+  .today .tt{flex:1;min-width:0}
+  .today .tl{font-size:9px;letter-spacing:2.2px;color:var(--text-2);font-weight:600}
+  .today .ts{margin-top:5px;font-size:13.5px;line-height:1.45;color:var(--text)}
+  .today .chev{flex:none;color:var(--text-2);font-size:16px;margin-top:5px}
+  /* 城市 / 设置 全屏视图 */
+  .page-view{position:absolute;inset:0;background:var(--bg);z-index:4;display:flex;flex-direction:column;transform:translateX(102%);transition:transform .34s cubic-bezier(.32,.72,.24,1);visibility:hidden}
+  .page-view.open{transform:translateX(0);visibility:visible}
+  .page-head{display:flex;align-items:center;gap:12px;padding:8px 20px 14px;border-bottom:1px solid var(--line)}
+  .back{width:34px;height:34px;border-radius:50%;border:1px solid var(--track);background:transparent;color:var(--text);display:grid;place-items:center;cursor:pointer}
+  .back svg{width:15px;height:15px}
+  .page-title{font-size:14px;font-weight:600;letter-spacing:2px}
+  .search{margin:14px 20px 6px;padding:10px 14px;border-radius:8px;background:var(--surface);border:1px solid var(--line);color:var(--text);font:inherit;font-size:13px;outline:none}
+  .search:focus{border-color:var(--text-2)}
+  .city-list{flex:1;overflow-y:auto;padding:8px 20px 20px}
+  .city-group{font-size:9px;letter-spacing:2px;color:var(--text-2);margin:14px 0 6px;font-weight:600}
+  .city-item{display:flex;align-items:center;justify-content:space-between;padding:13px 2px;cursor:pointer;border-radius:10px;transition:background .18s}
+  .city-item:hover{background:var(--track)}
+  .city-item .cn{font-size:15px;font-weight:500}
+  .city-item .cs{font-size:10px;color:var(--text-2);letter-spacing:.8px;margin-top:2px}
+  .city-item .ct{font-size:20px;font-weight:300;font-variant-numeric:tabular-nums}
+  .city-item .cc{font-size:9px;color:var(--text-2);letter-spacing:1px;text-align:right}
+  .city-item .right{display:flex;align-items:center;gap:10px}
+  .set-body{flex:1;overflow-y:auto;padding:6px 20px 24px}
+  .set-group{margin-top:16px}
+  .set-group .sg{font-size:9px;letter-spacing:2px;color:var(--text-2);font-weight:600;margin-bottom:8px}
+  .set-row{display:flex;align-items:center;justify-content:space-between;padding:13px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+  .set-row:last-child{border-bottom:0}
+  .set-row .k{font-size:14px}
+  .set-row .d{font-size:10px;color:var(--text-2);margin-top:2px}
+  .set-row .val{font-size:12px;color:var(--text-2)}
+  .opt-row{display:flex;gap:6px}
+  .opt-row .opt{flex:1;text-align:center;padding:9px 6px;border-radius:8px;border:1px solid var(--line);font-size:12px;cursor:pointer;color:var(--text-2);transition:all .18s}
+  .opt-row .opt.on{border-color:var(--text);color:var(--text);background:var(--track)}
+  .toggle{width:40px;height:24px;border-radius:12px;background:var(--track);position:relative;cursor:pointer;transition:background .2s;flex:none}
+  .toggle::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--text);transition:transform .2s}
+  .toggle.on{background:var(--focus)}
+  .toggle.on::after{transform:translateX(16px)}
+  .about{margin-top:18px;padding:14px;border-radius:8px;border:1px solid var(--line);font-size:11px;color:var(--text-2);line-height:1.6}
+  /* 单日详情：7D 行进入独立视图，不在首页展开挤压信息。 */
+  .day-body{flex:1;overflow-y:auto;padding:14px 22px 28px}
+  .day-kicker{font-size:10px;letter-spacing:2px;color:var(--text-2);font-weight:600}
+  .day-hero{display:flex;align-items:flex-end;justify-content:space-between;margin-top:10px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+  .day-range{font-size:46px;font-weight:250;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:0}
+  .day-range small{font-size:18px;color:var(--text-2);font-weight:400}
+  .day-condition{text-align:right;font-size:11px;letter-spacing:1.8px;color:var(--text-2);line-height:1.7}
+  .day-section{padding:17px 0;border-bottom:1px solid var(--line)}
+  .day-section:last-child{border-bottom:0}
+  .day-chart{width:100%;height:118px;margin-top:10px;display:block}
+  .day-axis{display:flex;justify-content:space-between;font-size:9px;color:var(--text-2);letter-spacing:.8px;margin-top:2px}
+  .day-metrics{display:grid;grid-template-columns:repeat(3,1fr);margin-top:10px}
+  .day-metric{text-align:center;padding:7px 4px}
+  .day-metric + .day-metric{border-left:1px solid var(--line)}
+  .day-metric b{display:block;font-size:17px;font-weight:500;font-variant-numeric:tabular-nums}
+  .day-metric span{display:block;margin-top:4px;font-size:8px;letter-spacing:1px;color:var(--text-2)}
+  /* 详情 Sheet */
+  .sheet{position:absolute;inset:0;z-index:5;pointer-events:none}
+  .sheet .mask{position:absolute;inset:0;background:rgba(0,0,0,.42);opacity:0;transition:opacity .3s ease;pointer-events:none}
+  .sheet.open{pointer-events:auto}
+  .sheet.open .mask{opacity:1;pointer-events:auto}
+  .sheet .panel{position:absolute;left:0;right:0;bottom:0;max-height:88%;background:var(--surface);border-radius:26px 26px 0 0;transform:translateY(104%);transition:transform .34s cubic-bezier(.32,.72,.24,1);display:flex;flex-direction:column;overflow:hidden}
+  .sheet.open .panel{transform:translateY(0)}
+  .sheet .grab{width:36px;height:4px;border-radius:2px;background:var(--track);margin:10px auto 2px}
+  .sheet .sbody{overflow-y:auto;padding:8px 22px 26px}
+  .d-hero{display:flex;align-items:center;justify-content:space-between;margin:6px 0 18px}
+  .d-hero .dt{font-size:44px;font-weight:200;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:0}
+  .d-hero .dt .deg{font-size:.42em;vertical-align:.4em;letter-spacing:0}
+  .d-hero .dc{font-size:11px;letter-spacing:2.4px;color:var(--text-2);margin-top:5px}
+  .d-hero .dh{font-size:13px;color:var(--text-2);font-variant-numeric:tabular-nums;margin-top:6px;letter-spacing:.4px}
+  .d-grid{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:14px;border-top:1px solid var(--line)}
+  .d-cell{padding:12px 11px;border-bottom:1px solid var(--line);min-width:0}
+  .d-cell:nth-child(odd):not(.wide){border-right:1px solid var(--line)}
+  .d-cell .k{font-size:9px;letter-spacing:1.6px;color:var(--text-2);font-weight:600}
+  .d-cell .vv{font-size:18px;font-weight:500;font-variant-numeric:tabular-nums;margin-top:5px}
+  .d-cell .vv small{font-size:11px;color:var(--text-2);font-weight:400}
+  .d-cell .note{font-size:10px;color:var(--text-2);margin-top:2px}
+  .d-cell.wide{grid-column:1/-1;padding:14px 0}
+  .sun-block{display:flex;gap:20px;margin-top:9px;align-items:center}
+  .sun-item{display:flex;align-items:center;gap:7px}
+  .sun-item svg{width:19px;height:19px;color:var(--energy);flex:none}
+  .sun-item span{font-size:16px;font-weight:500;font-variant-numeric:tabular-nums}
+  .sun-item small{font-size:9px;color:var(--text-2);letter-spacing:1.2px;margin-left:1px}
+  .alt-row{display:flex;align-items:center;gap:7px;margin-top:7px}
+  .alt-row svg{width:17px;height:17px;color:var(--energy);flex:none}
+  .alt-row .av{font-size:18px;font-weight:500;font-variant-numeric:tabular-nums}
+  .alt-chart{width:100%;height:72px;display:block;margin-top:8px}
+  .sun-chart{width:100%;margin-top:9px}
+  .d-sec{margin-top:20px}
+  .d-chart{margin-top:10px;width:100%}
+  .d-source{margin-top:18px;font-size:10px;color:var(--text-2);letter-spacing:.4px;text-align:center}
+  .home{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:118px;height:5px;border-radius:3px;background:var(--text-2);opacity:.75;z-index:6}
+</style>
+</head><body data-theme="focus">
+  <div class="toolbar">
+    <span class="cap">WeatherFocus · 交互原型</span>
+    <div class="switch" id="tbSwitch" role="tablist" aria-label="主题切换">
+      <button data-theme="focus" class="active" type="button">Focus</button>
+      <button data-theme="paper" type="button">Paper</button>
+      <button data-theme="atmosphere" type="button">Atmosphere</button>
+    </div>
+  </div>
+  <div class="hint">可点击原型：点地点切城市 · 点温度/指标看详情 · 点 7D 行看单日 · 点右上齿轮进设置</div>
+  <div class="phone">
+    <div class="status">
+      <span>9:41</span>
+      <span class="grp">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 20h20"/><path d="M4 16v-3"/><path d="M9 16V9"/><path d="M14 16V5"/><path d="M19 16v-6"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.5a7 7 0 0 1 14 0"/><path d="M2 15.5a10 10 0 0 1 20 0"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M22 11v3"/></svg>
+      </span>
+    </div>
+    <div class="screen">
+      <!-- ============ 首页 ============ -->
+      <div class="view view-home" id="vHome">
+        <div class="sky"></div>
+        <div class="wsky w-clear" id="wSky"></div>
+        <div class="hero-top">
+          <div style="cursor:pointer" id="placeBox">
+            <div class="place"><span class="pin"></span><span id="placeName">SHANGHAI</span></div>
+            <div class="updated">Updated 23:33 · SAT</div>
+          </div>
+          <div class="head-actions">
+            
+            <div class="ring" id="refreshBtn" title="刷新"><span class="arc"></span></div>
+            <div class="gear" id="gearBtn" title="设置">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55h.01a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.55 1Z"/></svg>
+            </div>
+          </div>
+        </div>
+        <div class="hero-now" id="heroNow">
+          <div class="temp-block">
+            <div class="temp"><span id="tempVal">28</span><span class="deg">°</span></div>
+            <div class="cond" id="condVal">CLEAR</div>
+            <div class="hilo"><span id="hiVal">32</span>° / <span id="loVal">27</span>°</div>
+          </div>
+          <div class="glyph" id="heroGlyph">
+            <svg class="gv clear on" viewBox="0 0 96 96">
+              <circle cx="48" cy="48" r="13" fill="none" stroke="var(--energy)" stroke-width="2.2"/>
+              <path d="M48 16v7M48 73v7M16 48h7M73 48h7M25.6 25.6l5 5M65.4 65.4l5 5M70.4 25.6l-5 5M30.6 65.4l-5 5" stroke="var(--energy)" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+            <svg class="gv cloud" viewBox="0 0 96 96">
+              <path d="M29 62h38a13 13 0 0 0 2.8-25.6 18 18 0 0 0-34.6-4.4A14.5 14.5 0 0 0 29 62Z" fill="var(--text)" opacity=".86"/>
+              <circle cx="49" cy="31" r="3.2" fill="var(--focus)" opacity=".9"/>
+            </svg>
+            <svg class="gv rain" viewBox="0 0 96 96">
+              <path d="M29 58h38a12 12 0 0 0 2.6-23.6 17 17 0 0 0-32.8-4A13.5 13.5 0 0 0 29 58Z" fill="var(--text)" opacity=".86"/>
+              <path d="M37 66v9M48 66v9M59 66v9" stroke="var(--precip)" stroke-width="2.6" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+        <div class="metrics" id="metricRail">
+          <div class="metric" data-k="feels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v9.6a5.2 5.2 0 1 0 4 0V2h-4Z"/><circle cx="12" cy="15" r="1.6" fill="currentColor" stroke="none"/></svg><div class="v"><span id="mFeels">31</span><small>°</small></div><div class="l">FEELS</div></div>
+          <div class="metric" data-k="hum"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3.5 4.2 6 6.9 6 10.4a6 6 0 1 1-12 0C6 9.9 8.5 7.2 12 3Z"/></svg><div class="v"><span id="mHum">83</span><small>%</small></div><div class="l">HUM</div></div>
+          <div class="metric" data-k="wind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10.5a2.7 2.7 0 1 0-2.7-2.7"/><path d="M3 12h14a3 3 0 1 1-3 3"/><path d="M3 16h7.5a2 2 0 1 1-2 2"/></svg><div class="v"><span id="mWind">2</span><small>级</small></div><div class="l">WIND</div></div>
+          <div class="metric" data-k="vis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.2 10-6.2S22 12 22 12s-3.6 6.2-10 6.2S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg><div class="v"><span id="mVis">22</span><small>km</small></div><div class="l">VIS</div></div>
+        </div>
+        <div class="hours">
+          <div class="sec-head"><div class="sec-label">24H</div><div class="sec-readout" id="hourReadout">NOW · 27°</div></div>
+          <div class="curve-wrap">
+            <svg class="curve" viewBox="0 0 342 30" fill="none" aria-hidden="true">
+              <path d="M0 12 C 34 12,34 12,68 12 C 102 12,102 20,136 20 C 170 20,170 12,204 12 C 238 12,238 12,272 12 C 306 12,306 5,340 5 L340 30 L0 30 Z" fill="var(--track)" opacity=".05"/>
+              <path d="M0 12 C 34 12,34 12,68 12 C 102 12,102 20,136 20 C 170 20,170 12,204 12 C 238 12,238 12,272 12 C 306 12,306 5,340 5" stroke="var(--text-2)" stroke-width="1.5" stroke-linecap="round" opacity=".28"/>
+              <circle cx="0" cy="12" r="2.2" fill="var(--text-2)"/><circle cx="68" cy="12" r="2.2" fill="var(--text-2)"/><circle cx="136" cy="20" r="2.2" fill="var(--text-2)"/><circle cx="204" cy="12" r="2.2" fill="var(--text-2)"/><circle cx="272" cy="12" r="2.2" fill="var(--text-2)"/><circle cx="340" cy="5" r="2.2" fill="var(--text-2)"/>
+            </svg>
+            <span class="curve-cursor" id="hourCursor"></span>
+          </div>
+          <div class="hours-row" id="hoursRow">
+            <div class="hour now" data-h="0"><span class="t">NOW</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15.5A8.5 8.5 0 1 1 8.5 4a7 7 0 0 0 11.5 11.5Z"/></svg><span class="dot"></span><span class="tmp">27°</span><span class="pop"></span></div>
+            <div class="hour" data-h="1"><span class="t">01</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15.5A8.5 8.5 0 1 1 8.5 4a7 7 0 0 0 11.5 11.5Z"/></svg><span class="dot"></span><span class="tmp">27°</span><span class="pop">30%</span></div>
+            <div class="hour" data-h="2"><span class="t">02</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .9-7.9 5.5 5.5 0 0 0-10.6-1.3A4.5 4.5 0 0 0 7 18Z"/></svg><span class="dot"></span><span class="tmp">27°</span><span class="pop">30%</span></div>
+            <div class="hour" data-h="3"><span class="t">03</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .9-7.9 5.5 5.5 0 0 0-10.6-1.3A4.5 4.5 0 0 0 7 18Z"/></svg><span class="dot"></span><span class="tmp">27°</span><span class="pop"></span></div>
+            <div class="hour" data-h="4"><span class="t">04</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .9-7.9 5.5 5.5 0 0 0-10.6-1.3A4.5 4.5 0 0 0 7 18Z"/></svg><span class="dot"></span><span class="tmp">27°</span><span class="pop"></span></div>
+            <div class="hour" data-h="5"><span class="t">05</span><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7"/></svg><span class="dot"></span><span class="tmp">28°</span><span class="pop"></span></div>
+          </div>
+        </div>
+        <div class="days">
+          <div class="sec-label">7D</div>
+          <div class="day-rows" id="dayRows"></div>
+        </div>
+        <div class="today" id="todayBox">
+          <span class="tdot"></span>
+          <div class="tt"><div class="tl">TODAY</div><div class="ts" id="todayText">Showers easing this afternoon · clearing by 18:00</div></div>
+          <span class="chev">›</span>
+        </div>
+        <div class="spacer"></div>
+      </div>
+      <!-- ============ 城市页 ============ -->
+      <div class="page-view" id="vCity">
+        <div class="page-head">
+          <button class="back" data-close="vCity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <div class="page-title">CITY</div>
+        </div>
+        <input class="search" id="citySearch" placeholder="搜索城市 / Search" type="text">
+        <div class="city-list" id="cityList"></div>
+      </div>
+      <!-- ============ 单日详情页 ============ -->
+      <div class="page-view" id="vDay">
+        <div class="page-head">
+          <button class="back" data-close="vDay" aria-label="返回首页"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <div class="page-title" id="dayPageTitle">TODAY · 8/29</div>
+        </div>
+        <div class="day-body">
+          <div class="day-kicker" id="dayLocation">SHANGHAI · DAILY FORECAST</div>
+          <div class="day-hero">
+            <div class="day-range"><span id="dayHi">32</span>° <small>/ <span id="dayLo">27</span>°</small></div>
+            <div class="day-condition"><span id="dayCond">CLEAR</span><br><span id="daySummary">Calm after 18:00</span></div>
+          </div>
+          <div class="day-section">
+            <div class="sec-head"><div class="sec-label">TEMPERATURE</div><div class="sec-readout">06:00 — 24:00</div></div>
+            <svg class="day-chart" viewBox="0 0 342 118" fill="none" aria-label="单日温度变化图">
+              <defs><linearGradient id="dayFill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--energy)" stop-opacity=".17"/><stop offset="1" stop-color="var(--energy)" stop-opacity="0"/></linearGradient></defs>
+              <path d="M4 82 C42 82 48 62 86 60 C124 58 130 30 170 30 C210 30 218 38 256 44 C294 50 308 66 338 68 L338 112 L4 112Z" fill="url(#dayFill)"/>
+              <path d="M4 82 C42 82 48 62 86 60 C124 58 130 30 170 30 C210 30 218 38 256 44 C294 50 308 66 338 68" stroke="var(--energy)" stroke-width="2" stroke-linecap="round"/>
+              <line x1="4" y1="94" x2="338" y2="94" stroke="var(--line)" stroke-width="1"/>
+              <circle cx="170" cy="30" r="5" fill="var(--focus)"/><circle cx="170" cy="30" r="10" fill="var(--focus)" opacity=".13"/>
+            </svg>
+            <div class="day-axis"><span>06</span><span>09</span><span>12</span><span>15</span><span>18</span><span>21</span></div>
+          </div>
+          <div class="day-section">
+            <div class="sec-label">CONDITIONS</div>
+            <div class="day-metrics">
+              <div class="day-metric"><b id="dayRain">10%</b><span>PRECIP</span></div>
+              <div class="day-metric"><b id="dayWind">2 级</b><span>WIND</span></div>
+              <div class="day-metric"><b id="dayUv">7</b><span>UV</span></div>
+            </div>
+          </div>
+          <div class="day-section">
+            <div class="sec-head"><div class="sec-label">DAYLIGHT</div><div class="sec-readout">13H 06M</div></div>
+            <svg class="sun-chart" viewBox="0 0 300 92" fill="none" aria-label="日出日落轨迹">
+              <line x1="24" y1="78" x2="276" y2="78" stroke="var(--track)" stroke-width="1.5"/>
+              <path d="M80 78 A70 70 0 0 1 220 78" stroke="var(--energy)" stroke-width="2" opacity=".58" stroke-linecap="round"/>
+              <circle cx="80" cy="78" r="3" fill="var(--energy)"/><circle cx="220" cy="78" r="3" fill="var(--energy)"/>
+              <circle cx="154" cy="8" r="9" fill="var(--focus)" opacity=".14"/><circle cx="154" cy="8" r="4.5" fill="var(--focus)"/>
+              <text x="80" y="90" text-anchor="middle" fill="var(--text-2)" font-size="9">05:28</text><text x="220" y="90" text-anchor="middle" fill="var(--text-2)" font-size="9">18:34</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <!-- ============ 设置页 ============ -->
+      <div class="page-view" id="vSettings">
+        <div class="page-head">
+          <button class="back" data-close="vSettings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <div class="page-title">SETTINGS</div>
+        </div>
+        <div class="set-body">
+          <div class="set-group">
+            <div class="sg">主题 Theme</div>
+            <div class="opt-row" id="optTheme">
+              <div class="opt on" data-v="focus">Focus</div><div class="opt" data-v="paper">Paper</div><div class="opt" data-v="atmosphere">Atmosphere</div>
+            </div>
+          </div>
+          <div class="set-group">
+            <div class="sg">语言 Language</div>
+            <div class="opt-row" id="optLang">
+              <div class="opt on" data-v="sys">跟随系统</div><div class="opt" data-v="zh">简体中文</div><div class="opt" data-v="en">English</div>
+            </div>
+          </div>
+          <div class="set-group">
+            <div class="sg">单位 Unit</div>
+            <div class="opt-row" id="optUnit">
+              <div class="opt on" data-v="c">°C</div><div class="opt" data-v="f">°F</div>
+            </div>
+          </div>
+          <div class="set-group">
+            <div class="sg">显示 显示与图标</div>
+            <div class="set-row"><div><div class="k">7 日预报显示日期</div><div class="d">Show dates under each day</div></div><div class="toggle on" id="tgDates"></div></div>
+            <div class="set-row"><div><div class="k">启动图标</div><div class="d">Launcher icon theme</div></div><div class="val" id="iconVal">Focus</div></div>
+            <div class="set-row"><div><div class="k">减少动态效果</div><div class="d">Reduce motion</div></div><div class="toggle" id="tgMotion"></div></div>
+          </div>
+          <div class="about">WeatherFocus · 极简天气原型<br>交互演示：城市切换 / 详情 Sheet / 主题与单位即时生效。图标主题与语言为演示态，仅展示选中逻辑。</div>
+        </div>
+      </div>
+      <!-- ============ 详情 Sheet ============ -->
+      <div class="sheet" id="sheetDetail">
+        <div class="mask" id="sheetMask"></div>
+        <div class="panel">
+          <div class="grab"></div>
+          <div class="sbody">
+            <div class="d-hero">
+              <div><div class="dt"><span id="dTemp">28</span><span class="deg">°</span></div><div class="dc" id="dCond">CLEAR</div><div class="dh"><span id="dHi">32</span>° / <span id="dLo">27</span>°</div></div>
+              <div class="glyph" id="detailGlyph" style="width:72px;height:72px"></div>
+            </div>
+            <div class="d-grid" id="dGrid"></div>
+            <div class="d-sec"><div class="sec-label">24H TREND</div>
+            <svg class="d-chart" viewBox="0 0 342 64" fill="none">
+              <path d="M0 40 C 34 40,34 30,68 30 C 102 30,102 54,136 54 C 170 54,170 40,204 40 C 238 40,238 30,272 30 C 306 30,306 14,340 14 L340 64 L0 64 Z" fill="var(--track)" opacity=".08"/>
+              <path d="M0 40 C 34 40,34 30,68 30 C 102 30,102 54,136 54 C 170 54,170 40,204 40 C 238 40,238 30,272 30 C 306 30,306 14,340 14" stroke="var(--text-2)" stroke-width="1.6" stroke-linecap="round" opacity=".4"/>
+              <circle cx="0" cy="40" r="5.5" fill="var(--focus)"/><circle cx="68" cy="30" r="3" fill="var(--text-2)"/><circle cx="136" cy="54" r="3" fill="var(--text-2)"/><circle cx="204" cy="40" r="3" fill="var(--text-2)"/><circle cx="272" cy="30" r="3" fill="var(--text-2)"/><circle cx="340" cy="14" r="3" fill="var(--text-2)"/>
+            </svg></div>
+            
+            <div class="d-source">Data · QWeather · Updated 23:33</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="home"></div>
+  </div>  <script>
+  (function(){
+        var styleEl = document.createElement("style");
+    styleEl.textContent = "@keyframes wfspin{to{transform:rotate(360deg)}}.ring.spin .arc{animation:wfspin .8s linear}.day-row.sel{background:var(--track)}body[data-no-motion] *{transition:none !important;animation:none !important}";
+    document.head.appendChild(styleEl);
+    var state = { city:"SHANGHAI", unit:"c", lang:"sys", theme:"focus" };
+    var DAYS = ["TODAY","TOM","MON","TUE","WED","THU","FRI"];
+    var DATES = ["8/29","8/30","8/31","9/1","9/2","9/3","9/4"];
+    var HOURS = [{t:"NOW",c:27,p:0},{t:"01",c:27,p:30},{t:"02",c:27,p:30},{t:"03",c:27,p:0},{t:"04",c:27,p:0},{t:"05",c:28,p:0}];
+    var CITIES = [
+      {zh:"上海",en:"SHANGHAI",alt:4,t:28,hi:32,lo:27,cond:"CLEAR",g:"clear",feels:31,hum:83,wind:"2",windDir:"SW",vis:22,note:"Showers easing this afternoon · clearing by 18:00",days:[[27,32],[27,32],[26,31],[26,30],[27,31],[28,33],[27,32]]},
+      {zh:"北京",en:"BEIJING",alt:44,t:31,hi:35,lo:26,cond:"PARTLY CLOUDY",g:"cloud",feels:34,hum:58,wind:"3",windDir:"NW",vis:25,note:"Cloudy this afternoon · strong UV",days:[[26,35],[27,34],[26,33],[25,31],[26,33],[27,35],[26,32]]},
+      {zh:"广州",en:"GUANGZHOU",alt:43,t:30,hi:33,lo:27,cond:"SHOWERS",g:"rain",feels:36,hum:86,wind:"2",windDir:"SE",vis:18,note:"Scattered showers · carry an umbrella",days:[[27,33],[27,32],[26,31],[27,33],[28,34],[27,33],[26,32]]},
+      {zh:"深圳",en:"SHENZHEN",alt:43,t:29,hi:32,lo:26,cond:"SHOWERS",g:"rain",feels:34,hum:88,wind:"2",windDir:"SE",vis:16,note:"Afternoon showers easing by dusk",days:[[26,32],[26,31],[27,32],[27,33],[28,34],[27,32],[26,31]]},
+      {zh:"成都",en:"CHENGDU",alt:500,t:26,hi:29,lo:22,cond:"CLOUDY",g:"cloud",feels:27,hum:74,wind:"1",windDir:"E",vis:14,note:"Overcast · air quality fair",days:[[22,29],[21,28],[22,30],[23,31],[22,29],[21,28],[22,30]]},
+      {zh:"杭州",en:"HANGZHOU",alt:41,t:30,hi:34,lo:26,cond:"CLEAR",g:"clear",feels:33,hum:65,wind:"2",windDir:"SE",vis:24,note:"Hot and sunny · stay hydrated",days:[[26,34],[27,33],[26,32],[25,31],[26,33],[27,34],[26,32]]},
+      {zh:"西安",en:"XIAN",alt:405,t:27,hi:31,lo:20,cond:"CLEAR",g:"clear",feels:27,hum:52,wind:"2",windDir:"NE",vis:20,note:"Clear and dry · large diurnal range",days:[[20,31],[19,30],[20,31],[21,32],[20,30],[19,29],[20,31]]},
+      {zh:"东京",en:"TOKYO",alt:40,t:27,hi:31,lo:24,cond:"CLOUDY",g:"cloud",feels:29,hum:72,wind:"3",windDir:"S",vis:19,note:"Humid cloud · possible drizzle",days:[[24,31],[25,32],[24,30],[23,29],[24,31],[25,32],[24,30]]},
+      {zh:"新加坡",en:"SINGAPORE",alt:15,t:30,hi:32,lo:26,cond:"SHOWERS",g:"rain",feels:36,hum:84,wind:"2",windDir:"S",vis:15,note:"Afternoon thundershowers",days:[[26,32],[26,32],[27,33],[26,32],[26,31],[27,33],[26,32]]},
+      {zh:"伦敦",en:"LONDON",alt:11,t:19,hi:22,lo:14,cond:"CLOUDY",g:"cloud",feels:18,hum:71,wind:"4",windDir:"W",vis:22,note:"Cool and cloudy · breeze picking up",days:[[14,22],[13,21],[14,22],[15,23],[14,21],[13,20],[14,22]]}
+    ];
+    function c2f(c){ return Math.round(c*9/5+32); }
+    function ft(c){ return state.unit === "f" ? c2f(c) : c; }
+    function tstr(c){ return ft(c) + "°"; }
+    function $(id){ return document.getElementById(id); }
+    function setTheme(t){
+      state.theme = t; document.body.setAttribute("data-theme", t);
+      var tb = document.querySelectorAll("#tbSwitch button");
+      for (var i=0;i<tb.length;i++){ tb[i].className = tb[i].getAttribute("data-theme")===t ? "active" : ""; }
+      var ot = document.querySelectorAll("#optTheme .opt");
+      for (var j=0;j<ot.length;j++){ ot[j].className = ot[j].getAttribute("data-v")===t ? "opt on" : "opt"; }
+    }
+    function renderDays(containerId, days, showDates){
+      var c = $(containerId); if (!c) return; var h = "";
+      for (var i=0;i<7;i++){
+        var d = days[i]; var dn = DAYS[i]; var cls = i===0 ? "day-row today" : "day-row";
+        var ds = showDates ? "block" : "none";
+        h += "<div class='" + cls + "' data-i='" + i + "'><div class='day-name'><span class='dn'>" + dn + "</span><span class='date' style='display:" + ds + "'>" + DATES[i] + "</span></div>";
+        h += "<svg class='day-ic' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M7 18h10a4 4 0 0 0 .9-7.9 5.5 5.5 0 0 0-10.6-1.3A4.5 4.5 0 0 0 7 18Z'/></svg>";
+        var lo = d[0], hi = d[1]; var min = 20, max = 35;
+        var l = Math.max(0, Math.min(100, (lo-min)/(max-min)*100)); var r = Math.max(0, Math.min(100, (max-hi)/(max-min)*100));
+        h += "<div class='rail'><span class='seg' style='left:" + l.toFixed(1) + "%;right:" + r.toFixed(1) + "%'></span></div>";
+        h += "<span class='low' data-c='" + lo + "'>" + tstr(lo) + "</span><span class='high' data-c='" + hi + "'>" + tstr(hi) + "</span></div>";
+      }
+      c.innerHTML = h;
+      var rows = c.querySelectorAll(".day-row");
+      for (var k=0;k<rows.length;k++){ rows[k].addEventListener("click", function(){
+        openDay(parseInt(this.getAttribute("data-i"),10));
+      }); }
+    }
+    function renderHours(){
+      var items = document.querySelectorAll("#hoursRow .hour .tmp");
+      for (var i=0;i<items.length;i++){ items[i].setAttribute("data-c", HOURS[i].c); items[i].textContent = tstr(HOURS[i].c); }
+    }
+    function updateTemps(){
+      var ids = ["tempVal","hiVal","loVal","mFeels","dTemp","dHi","dLo","dayHi","dayLo"];
+      for (var i=0;i<ids.length;i++){ var el = $(ids[i]); if (el && el.hasAttribute("data-c")){ el.textContent = ft(parseInt(el.getAttribute("data-c"),10)); } }
+      var hs = document.querySelectorAll("#hoursRow .hour .tmp");
+      for (var j=0;j<hs.length;j++){ hs[j].textContent = tstr(parseInt(hs[j].getAttribute("data-c"),10)); }
+      var lows = document.querySelectorAll(".day-rows .low");
+      for (var k=0;k<lows.length;k++){ lows[k].textContent = tstr(parseInt(lows[k].getAttribute("data-c"),10)); }
+      var highs = document.querySelectorAll(".day-rows .high");
+      for (var n=0;n<highs.length;n++){ highs[n].textContent = tstr(parseInt(highs[n].getAttribute("data-c"),10)); }
+      renderGrid();
+    }
+    function currentCity(){ for (var i=0;i<CITIES.length;i++){ if (CITIES[i].en===state.city) return CITIES[i]; } return CITIES[0]; }
+    function renderGrid(){
+      var city = currentCity();
+      var alt = city.alt || 4;
+      var altPct = Math.max(3, Math.min(100, alt / 500 * 100));
+      var altX = 28 + altPct * 2.52;
+      var cells = [
+        ["FEELS LIKE", ft(city.feels) + "°", ""],
+        ["HUMIDITY", city.hum + "%", ""],
+        ["WIND", city.wind + " 级", "Dir " + city.windDir],
+        ["VISIBILITY", city.vis + " km", ""],
+        ["PRECIP", "30%", "Next 1h"],
+        ["PRESSURE", "1005 hPa", "Steady"],
+        ["UV INDEX", "7", "High"],
+        ["DEW POINT", ft(Math.max(city.lo - 2, 12)) + "°", "Humid"]
+      ];
+      var h = "";
+      for (var i=0;i<cells.length;i++){
+        h += "<div class='d-cell'><div class='k'>" + cells[i][0] + "</div><div class='vv'>" + cells[i][1] + (cells[i][2] ? "<small> · " + cells[i][2] + "</small>" : "") + "</div></div>";
+      }
+      h += "<div class='d-cell wide'><div class='sec-head'><div class='k'>ALTITUDE PROFILE</div><div class='av'>" + alt + " m</div></div>" +
+           "<svg class='alt-chart' viewBox='0 0 300 72' fill='none' aria-label='海拔剖面图'>" +
+           "<defs><linearGradient id='altFill' x1='0' y1='0' x2='0' y2='1'><stop stop-color='var(--energy)' stop-opacity='.18'/><stop offset='1' stop-color='var(--energy)' stop-opacity='0'/></linearGradient></defs>" +
+           "<path d='M20 58 L62 44 L88 51 L128 26 L166 43 L206 18 L244 39 L280 29 L280 64 L20 64Z' fill='url(#altFill)'/>" +
+           "<path d='M20 58 L62 44 L88 51 L128 26 L166 43 L206 18 L244 39 L280 29' stroke='var(--text-2)' stroke-width='1.4' opacity='.5' stroke-linecap='round' stroke-linejoin='round'/>" +
+           "<line x1='20' y1='64' x2='280' y2='64' stroke='var(--track)'/><circle cx='" + altX.toFixed(1) + "' cy='58' r='4' fill='var(--focus)'/>" +
+           "<text x='20' y='71' fill='var(--text-2)' font-size='8'>0 m</text><text x='280' y='71' text-anchor='end' fill='var(--text-2)' font-size='8'>500 m</text>" +
+           "</svg></div>";
+      h += "<div class='d-cell wide'><div class='k'>SUN PATH</div>" +
+           "<svg class='sun-chart' viewBox='0 0 300 92' fill='none'>" +
+           "<line x1='24' y1='78' x2='276' y2='78' stroke='var(--track)' stroke-width='1.5'/>" +
+           "<path d='M90 78 A 60 60 0 0 1 210 78' stroke='var(--energy)' stroke-width='2' opacity='.55' stroke-linecap='round'/>" +
+           "<circle cx='90' cy='78' r='3' fill='var(--energy)' opacity='.9'/><circle cx='210' cy='78' r='3' fill='var(--energy)' opacity='.9'/>" +
+           "<circle cx='132' cy='27' r='9' fill='var(--focus)' opacity='.15'/><circle cx='132' cy='27' r='4.5' fill='var(--focus)'/>" +
+           "<text x='90' y='90' text-anchor='middle' fill='var(--text-2)' font-size='9'>RISE 05:28</text>" +
+           "<text x='210' y='90' text-anchor='middle' fill='var(--text-2)' font-size='9'>SET 18:34</text>" +
+           "</svg></div>";
+      $("dGrid").innerHTML = h;
+    }
+    function setCity(city){
+      state.city = city.en;
+      $("placeName").textContent = city.en;
+      var ids = ["tempVal","hiVal","loVal","mFeels","dTemp","dHi","dLo"];
+      var vals = [city.t, city.hi, city.lo, city.feels, city.t, city.hi, city.lo];
+      for (var i=0;i<ids.length;i++){ var el = $(ids[i]); el.setAttribute("data-c", vals[i]); el.textContent = ft(vals[i]); }
+      $("condVal").textContent = city.cond; $("dCond").textContent = city.cond;
+      $("mHum").textContent = city.hum; $("mWind").textContent = city.wind; $("mVis").textContent = city.vis;
+      $("todayText").textContent = city.note;
+      var g = document.querySelectorAll("#heroGlyph .gv");
+      for (var k=0;k<g.length;k++){
+        var name = g[k].getAttribute("class").split(" ")[1];
+        g[k].setAttribute("class", "gv " + name + (name===city.g ? " on" : ""));
+      }
+      $("detailGlyph").innerHTML = $("heroGlyph").innerHTML;
+      $("wSky").setAttribute("class", "wsky w-" + city.g);
+      var showDates = $("tgDates").className.indexOf("on") >= 0;
+      renderDays("dayRows", city.days, showDates);
+      renderGrid(); renderHours();
+    }
+    function openDay(index){
+      var city = currentCity();
+      var d = city.days[index] || city.days[0];
+      $("dayPageTitle").textContent = DAYS[index] + " · " + DATES[index];
+      $("dayLocation").textContent = city.en + " · DAILY FORECAST";
+      $("dayHi").setAttribute("data-c", d[1]); $("dayHi").textContent = ft(d[1]);
+      $("dayLo").setAttribute("data-c", d[0]); $("dayLo").textContent = ft(d[0]);
+      $("dayCond").textContent = city.cond;
+      $("daySummary").textContent = index === 0 ? "Calm after 18:00" : "Stable through evening";
+      $("dayRain").textContent = city.g === "rain" ? "65%" : (index % 3 === 1 ? "30%" : "10%");
+      $("dayWind").textContent = city.wind + " 级";
+      $("dayUv").textContent = city.g === "rain" ? "3" : String(Math.max(4, 7 - index % 3));
+      openPage("vDay");
+    }
+    function findCity(en){ for (var i=0;i<CITIES.length;i++){ if (CITIES[i].en===en) return i; } return 0; }
+    function renderCityList(filter){
+      var q = (filter || "").toLowerCase(); var h = "";
+      var groups = [["国内","domestic"],["国际","global"]];
+      for (var gi=0;gi<groups.length;gi++){
+        var inGroup = false;
+        for (var i=0;i<CITIES.length;i++){
+          var c = CITIES[i]; var dom = i < 7; if ((groups[gi][1]==="domestic") !== dom) continue;
+          if (q && c.zh.toLowerCase().indexOf(q) < 0 && c.en.toLowerCase().indexOf(q) < 0) continue;
+          if (!inGroup){ h += "<div class='city-group'>" + groups[gi][0] + "</div>"; inGroup = true; }
+          var cur = c.en===state.city ? " style='color:var(--focus)'" : "";
+          h += "<div class='city-item' data-en='" + c.en + "'><div><div class='cn'" + cur + ">" + c.zh + "</div><div class='cs'>" + c.en + "</div></div><div class='right'><span class='cc'>" + c.cond + "</span><span class='ct'>" + ft(c.t) + "°</span></div></div>";
+        }
+      }
+      $("cityList").innerHTML = h;
+      var items = document.querySelectorAll(".city-item");
+      for (var j=0;j<items.length;j++){
+        items[j].addEventListener("click", function(){ setCity(CITIES[findCity(this.getAttribute("data-en"))]); closePage("vCity"); });
+      }
+    }
+    function openPage(id){ var v = $(id); if (!v) return; if (id==="vCity"){ renderCityList($("citySearch").value); } $("vHome").classList.add("v-out"); v.classList.add("open"); }
+    function closePage(id){ var v = $(id); if (v) v.classList.remove("open"); if (id !== "vHome"){ $("vHome").classList.remove("v-out"); } }
+    function openDetail(){ $("sheetDetail").classList.add("open"); }
+    function closeDetail(){ $("sheetDetail").classList.remove("open"); $("sheetPanel").style.transform = ""; }
+    function selectHour(index){
+      var all = document.querySelectorAll("#hoursRow .hour");
+      for (var i=0;i<all.length;i++){ all[i].className = i===index ? "hour now" : "hour"; }
+      var tops = [12,12,20,12,12,5];
+      $("hourCursor").style.left = (index * 20) + "%";
+      $("hourCursor").style.top = tops[index] + "px";
+      $("hourReadout").textContent = HOURS[index].t + " · " + tstr(HOURS[index].c);
+    }
+    $("tbSwitch").addEventListener("click", function(e){ var b = e.target.closest("button"); if (b){ setTheme(b.getAttribute("data-theme")); } });
+    $("optTheme").addEventListener("click", function(e){ var o = e.target.closest(".opt"); if (o){ setTheme(o.getAttribute("data-v")); } });
+    $("optUnit").addEventListener("click", function(e){ var o = e.target.closest(".opt"); if (o){ state.unit = o.getAttribute("data-v"); var os = this.querySelectorAll(".opt"); for (var i=0;i<os.length;i++){ os[i].className = os[i].getAttribute("data-v")===state.unit ? "opt on" : "opt"; } updateTemps(); renderCityList($("citySearch").value); } });
+    $("optLang").addEventListener("click", function(e){ var o = e.target.closest(".opt"); if (o){ state.lang = o.getAttribute("data-v"); var os = this.querySelectorAll(".opt"); for (var i=0;i<os.length;i++){ os[i].className = os[i].getAttribute("data-v")===state.lang ? "opt on" : "opt"; } } });
+    $("placeBox").addEventListener("click", function(){ openPage("vCity"); });
+    $("heroNow").addEventListener("click", function(){ openDetail(); });
+    $("todayBox").addEventListener("click", function(){ openDetail(); });
+    $("metricRail").addEventListener("click", function(e){ if (e.target.closest(".metric")){ openDetail(); } });
+    $("gearBtn").addEventListener("click", function(){ openPage("vSettings"); });
+    var backs = document.querySelectorAll(".back");
+    for (var bi=0;bi<backs.length;bi++){ backs[bi].addEventListener("click", function(){ closePage(this.getAttribute("data-close")); }); }
+    $("sheetMask").addEventListener("click", closeDetail);
+    $("citySearch").addEventListener("input", function(){ renderCityList(this.value); });
+    $("refreshBtn").addEventListener("click", function(){ var self = this; self.classList.add("spin"); setTimeout(function(){ self.classList.remove("spin"); document.querySelector(".updated").textContent = "Updated 23:38 · SAT"; }, 900); });
+    $("hoursRow").addEventListener("click", function(e){ var hh = e.target.closest(".hour"); if (!hh) return; selectHour(parseInt(hh.getAttribute("data-h"),10)); });
+    $("tgDates").addEventListener("click", function(){ var on = this.className.indexOf("on") < 0; this.className = on ? "toggle on" : "toggle"; var dates = document.querySelectorAll(".day-rows .date"); for (var i=0;i<dates.length;i++){ dates[i].style.display = on ? "block" : "none"; } });
+    $("tgMotion").addEventListener("click", function(){ var on = this.className.indexOf("on") < 0; this.className = on ? "toggle on" : "toggle"; if (on){ document.body.setAttribute("data-no-motion",""); } else { document.body.removeAttribute("data-no-motion"); } });
+    $("iconVal").addEventListener("click", function(){ var opts = ["Focus","Solar","Mono"]; var cur = opts.indexOf(this.textContent); this.textContent = opts[(cur+1)%opts.length]; });
+    var sheetPanel = document.querySelector("#sheetDetail .panel");
+    sheetPanel.id = "sheetPanel";
+    var dragStart = null;
+    sheetPanel.addEventListener("pointerdown", function(e){ if (!e.target.closest(".grab")) return; dragStart = e.clientY; sheetPanel.setPointerCapture(e.pointerId); });
+    sheetPanel.addEventListener("pointermove", function(e){ if (dragStart === null) return; var dy = Math.max(0,e.clientY-dragStart); sheetPanel.style.transform = "translateY(" + dy + "px)"; });
+    sheetPanel.addEventListener("pointerup", function(e){ if (dragStart === null) return; var dy = Math.max(0,e.clientY-dragStart); dragStart = null; sheetPanel.releasePointerCapture(e.pointerId); if (dy > 72){ closeDetail(); } else { sheetPanel.style.transform = ""; } });
+    var previewParams = new URLSearchParams(location.search);
+    var previewTheme = previewParams.get("theme");
+    var previewCity = previewParams.get("city");
+    setTheme(previewTheme === "paper" || previewTheme === "atmosphere" ? previewTheme : "focus");
+    setCity(CITIES[findCity(previewCity || "SHANGHAI")]); selectHour(0); renderCityList("");
+    if (location.hash === "#day"){ openDay(0); }
+    if (location.hash === "#detail"){ openDetail(); }
+  })();
+  </script>
+</body>
+</html>

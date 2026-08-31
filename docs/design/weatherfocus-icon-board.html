@@ -1,0 +1,1425 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>WeatherFocus 图标系统</title>
+  <style>
+    :root {
+      --bg: #0d0e0d;
+      --surface: #151614;
+      --surface-2: #1b1c19;
+      --surface-3: #21221f;
+      --paper: #f1efe7;
+      --ink: #1d1d1a;
+      --text: #f2f0e9;
+      --muted: #999890;
+      --quiet: #74736d;
+      --line: rgba(242, 240, 233, .12);
+      --line-strong: rgba(242, 240, 233, .2);
+      --focus: #e44c3b;
+      --solar: #f3b63e;
+      --rain: #78bbd6;
+      --air: #72b98a;
+      --radius: 18px;
+      --radius-sm: 12px;
+      --page: 1180px;
+      --shadow: 0 24px 80px rgba(0, 0, 0, .28);
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      background: var(--bg);
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 92% -4%, rgba(228, 76, 59, .08), transparent 26rem),
+        var(--bg);
+      font-family: "Segoe UI Variable", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 15px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button { font: inherit; }
+
+    a {
+      color: inherit;
+      text-decoration-color: rgba(242, 240, 233, .35);
+      text-underline-offset: 4px;
+    }
+
+    .skip-link {
+      position: fixed;
+      z-index: 100;
+      top: 10px;
+      left: 10px;
+      padding: 10px 14px;
+      transform: translateY(-160%);
+      border-radius: 8px;
+      color: var(--ink);
+      background: var(--paper);
+      font-weight: 650;
+      transition: transform 140ms ease;
+    }
+
+    .skip-link:focus { transform: translateY(0); }
+
+    svg { display: block; }
+
+    .page {
+      width: min(calc(100% - 48px), var(--page));
+      margin: 0 auto;
+      padding: 30px 0 88px;
+    }
+
+    .eyebrow,
+    .micro,
+    .data,
+    .tag,
+    .control-label {
+      font-family: Bahnschrift, "Roboto Condensed", "Arial Narrow", sans-serif;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      min-height: 44px;
+      margin-bottom: 22px;
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 650;
+      letter-spacing: -.02em;
+    }
+
+    .brand-mini {
+      width: 30px;
+      height: 30px;
+      color: var(--text);
+    }
+
+    .version {
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .hero {
+      position: relative;
+      min-height: 420px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.16fr) minmax(340px, .84fr);
+      gap: 38px;
+      align-items: center;
+      overflow: hidden;
+      padding: 68px 64px;
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      background:
+        linear-gradient(130deg, rgba(255,255,255,.025), transparent 36%),
+        #111210;
+      box-shadow: var(--shadow);
+      isolation: isolate;
+    }
+
+    .hero::before,
+    .hero::after {
+      content: "";
+      position: absolute;
+      z-index: -2;
+      pointer-events: none;
+      border-radius: 50%;
+      filter: blur(4px);
+    }
+
+    .hero::before {
+      width: 420px;
+      height: 420px;
+      right: -120px;
+      top: -190px;
+      background: radial-gradient(circle, rgba(228,76,59,.25), rgba(228,76,59,.06) 44%, transparent 72%);
+      animation: atmosphere 9s ease-in-out infinite alternate;
+    }
+
+    .hero::after {
+      width: 360px;
+      height: 280px;
+      right: 130px;
+      bottom: -180px;
+      background: radial-gradient(circle, rgba(120,187,214,.12), transparent 70%);
+      animation: atmosphere 12s ease-in-out -3s infinite alternate-reverse;
+    }
+
+    @keyframes atmosphere {
+      from { transform: translate3d(-2%, 0, 0) scale(.95); opacity: .7; }
+      to { transform: translate3d(5%, 4%, 0) scale(1.08); opacity: 1; }
+    }
+
+    .contours {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      width: 100%;
+      height: 100%;
+      color: rgba(242,240,233,.09);
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      margin: 0 0 20px;
+      color: var(--focus);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    h1 {
+      max-width: 650px;
+      margin: 0;
+      font-size: clamp(42px, 5vw, 60px);
+      font-weight: 600;
+      letter-spacing: -.065em;
+      line-height: .98;
+      overflow-wrap: anywhere;
+    }
+
+    .lede {
+      max-width: 570px;
+      margin: 28px 0 0;
+      color: #bbb9b1;
+      font-size: 18px;
+      line-height: 1.75;
+    }
+
+    .lede strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .hero-stage {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: 300px;
+    }
+
+    .hero-icon-wrap {
+      position: relative;
+      width: min(290px, 72vw);
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+    }
+
+    .hero-icon-wrap::before {
+      content: "";
+      position: absolute;
+      inset: -18%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(228,76,59,.12), transparent 67%);
+      filter: blur(14px);
+    }
+
+    .hero-icon {
+      position: relative;
+      width: 100%;
+      filter: drop-shadow(0 32px 52px rgba(0,0,0,.4));
+    }
+
+    .hero-note {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 178px;
+      padding: 13px 15px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      color: var(--muted);
+      background: rgba(21,22,20,.82);
+      backdrop-filter: blur(16px);
+      font-size: 12px;
+    }
+
+    .hero-note strong {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .section {
+      padding: 64px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .section:last-child { border-bottom: 0; }
+
+    .section-head {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 26px;
+    }
+
+    .section-index {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--focus);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: clamp(25px, 3vw, 36px);
+      font-weight: 600;
+      letter-spacing: -.04em;
+      line-height: 1.15;
+      overflow-wrap: anywhere;
+    }
+
+    .section-aside {
+      min-width: 0;
+      max-width: 430px;
+      margin: 0;
+      color: var(--muted);
+      text-align: right;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      position: relative;
+      min-width: 0;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+
+    .card-pad { padding: 24px; }
+
+    .card-kicker {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .card-kicker strong {
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      color: var(--text);
+      background: rgba(228,76,59,.14);
+      font-size: 11px;
+      font-weight: 650;
+    }
+
+    .icon-stage {
+      display: grid;
+      place-items: center;
+      min-height: 300px;
+      border-radius: 13px;
+      background:
+        linear-gradient(rgba(255,255,255,.02), rgba(255,255,255,.02)),
+        #0f100e;
+    }
+
+    .icon-stage.light { background: #e9e7df; }
+
+    .comparison-icon {
+      width: 210px;
+      max-width: 64%;
+      filter: drop-shadow(0 20px 30px rgba(0,0,0,.3));
+    }
+
+    .card-copy {
+      margin: 20px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .card-copy strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .problem-list,
+    .spec-list,
+    .rule-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .problem-list {
+      display: grid;
+      gap: 1px;
+      margin-top: 20px;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: var(--line);
+    }
+
+    .problem-list li {
+      display: grid;
+      grid-template-columns: 26px 1fr;
+      gap: 10px;
+      padding: 13px 14px;
+      background: var(--surface-2);
+      color: #b9b7af;
+      font-size: 13px;
+    }
+
+    .problem-list b {
+      color: var(--focus);
+      font-family: Bahnschrift, sans-serif;
+      font-size: 11px;
+    }
+
+    .direction {
+      display: flex;
+      flex-direction: column;
+      min-height: 100%;
+    }
+
+    .direction-stage {
+      display: grid;
+      place-items: center;
+      min-height: 220px;
+      margin: -24px -24px 22px;
+      border-bottom: 1px solid var(--line);
+      background:
+        radial-gradient(circle at 50% 58%, rgba(242,240,233,.035), transparent 55%),
+        #10110f;
+    }
+
+    .direction svg { width: 156px; }
+
+    .direction h3,
+    .theme-card h3,
+    .rule-card h3 {
+      margin: 0 0 8px;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -.025em;
+    }
+
+    .direction p,
+    .theme-card p,
+    .rule-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+
+    .direction-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: auto;
+      padding-top: 24px;
+      color: var(--quiet);
+      font-size: 11px;
+    }
+
+    .score {
+      color: var(--text);
+      font-family: Bahnschrift, sans-serif;
+      font-size: 18px;
+    }
+
+    .recommend {
+      border-color: rgba(228,76,59,.42);
+      box-shadow: inset 0 0 0 1px rgba(228,76,59,.08);
+    }
+
+    .recommend::after {
+      content: "RECOMMENDED";
+      position: absolute;
+      top: 17px;
+      right: -36px;
+      width: 138px;
+      padding: 6px 0;
+      transform: rotate(45deg);
+      color: #11110f;
+      background: var(--focus);
+      text-align: center;
+      font-family: Bahnschrift, sans-serif;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .08em;
+    }
+
+    .live-board {
+      display: grid;
+      grid-template-columns: minmax(340px, .9fr) minmax(0, 1.1fr);
+      min-height: 520px;
+    }
+
+    .live-stage {
+      position: relative;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      min-height: 520px;
+      border-right: 1px solid var(--line);
+      background:
+        radial-gradient(circle at 70% 20%, rgba(228,76,59,.12), transparent 30%),
+        #10110f;
+    }
+
+    .live-stage::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: .4;
+      background-image:
+        linear-gradient(rgba(242,240,233,.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(242,240,233,.035) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image: radial-gradient(circle, black, transparent 76%);
+    }
+
+    .preview-shell {
+      position: relative;
+      width: 286px;
+      aspect-ratio: 1;
+      --preview-scale: .867;
+      transform: scale(var(--preview-scale));
+      transition: transform 240ms cubic-bezier(.2,.8,.2,1);
+      filter: drop-shadow(0 30px 60px rgba(0,0,0,.38));
+    }
+
+    .preview-shell.circle { clip-path: circle(50%); }
+    .preview-shell.squircle { border-radius: 27%; overflow: hidden; }
+    .preview-shell.rounded { border-radius: 19%; overflow: hidden; }
+    .preview-shell.teardrop {
+      border-radius: 50% 50% 50% 18%;
+      overflow: hidden;
+      transform: rotate(45deg) scale(calc(var(--preview-scale) * .88));
+    }
+    .preview-shell.teardrop > svg { transform: rotate(-45deg) scale(1.13); }
+
+    .live-icon { width: 100%; height: 100%; }
+
+    .live-controls {
+      display: flex;
+      flex-direction: column;
+      padding: 32px;
+    }
+
+    .control-group + .control-group {
+      margin-top: 28px;
+      padding-top: 28px;
+      border-top: 1px solid var(--line);
+    }
+
+    .control-label {
+      display: block;
+      margin-bottom: 12px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .segmented {
+      display: grid;
+      grid-auto-columns: 1fr;
+      grid-auto-flow: column;
+      gap: 5px;
+      padding: 5px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #10110f;
+    }
+
+    .segmented button {
+      min-height: 44px;
+      padding: 8px 10px;
+      border: 0;
+      border-radius: 8px;
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: color 160ms ease, background 160ms ease, transform 120ms ease;
+    }
+
+    .segmented button:hover { color: var(--text); }
+    .segmented button:active { transform: scale(.98); }
+    .segmented button[aria-pressed="true"] {
+      color: var(--text);
+      background: var(--surface-3);
+      box-shadow: inset 0 0 0 1px rgba(242,240,233,.06);
+    }
+
+    .segmented button:focus-visible {
+      outline: 2px solid var(--rain);
+      outline-offset: 2px;
+    }
+
+    .live-readout {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 30px;
+    }
+
+    .readout {
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: rgba(255,255,255,.015);
+    }
+
+    .readout span {
+      display: block;
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    .readout strong {
+      display: block;
+      margin-top: 5px;
+      color: var(--text);
+      font-family: Bahnschrift, sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .theme-card {
+      min-height: 308px;
+      padding: 22px;
+    }
+
+    .theme-stage {
+      display: grid;
+      place-items: center;
+      min-height: 190px;
+      margin-bottom: 18px;
+      border-radius: 12px;
+      background: #0f100e;
+    }
+
+    .theme-card.solar-card {
+      color: var(--ink);
+      background: #e5e2d9;
+      border-color: rgba(29,29,26,.14);
+    }
+
+    .solar-card .theme-stage { background: #f5f3eb; }
+    .solar-card h3 { color: var(--ink); }
+    .solar-card p { color: #6e6c64; }
+
+    .theme-card.mono-card {
+      color: var(--ink);
+      background: #dfe6df;
+      border-color: rgba(29,29,26,.14);
+    }
+
+    .mono-card .theme-stage { background: #eff3ef; }
+    .mono-card h3 { color: #172019; }
+    .mono-card p { color: #627066; }
+
+    .theme-card svg { width: 144px; }
+
+    .mask-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .mask-card {
+      display: grid;
+      place-items: center;
+      min-height: 230px;
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      text-align: center;
+    }
+
+    .mask-card .preview-shell { width: 132px; }
+    .mask-card .micro { margin-top: 16px; color: var(--muted); font-size: 10px; }
+
+    .size-card {
+      display: flex;
+      align-items: end;
+      gap: clamp(16px, 4vw, 46px);
+      min-height: 210px;
+      overflow-x: auto;
+      padding: 30px;
+    }
+
+    .size-item {
+      flex: 0 0 auto;
+      display: grid;
+      justify-items: center;
+      gap: 12px;
+      color: var(--muted);
+      font-family: Bahnschrift, sans-serif;
+      font-size: 11px;
+    }
+
+    .size-icon {
+      overflow: hidden;
+      border-radius: 23%;
+      box-shadow: 0 10px 24px rgba(0,0,0,.25);
+    }
+
+    .size-icon svg { width: 100%; height: 100%; }
+
+    .anatomy {
+      display: grid;
+      grid-template-columns: minmax(360px, 1fr) minmax(0, 1fr);
+      gap: 16px;
+    }
+
+    .anatomy-stage {
+      display: grid;
+      place-items: center;
+      min-height: 460px;
+      padding: 26px;
+      background: #10110f;
+    }
+
+    .anatomy-stage svg {
+      width: min(390px, 100%);
+      overflow: visible;
+    }
+
+    .spec-panel { padding: 28px; }
+
+    .spec-list {
+      margin-top: 22px;
+      border-top: 1px solid var(--line);
+    }
+
+    .spec-list li {
+      display: grid;
+      grid-template-columns: 130px 1fr;
+      gap: 18px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .spec-list strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .palette {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .swatch {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--surface);
+    }
+
+    .swatch-color { height: 96px; }
+    .swatch-copy { padding: 13px; }
+
+    .swatch-copy strong {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .swatch-copy span {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-family: Bahnschrift, sans-serif;
+      font-size: 10px;
+    }
+
+    .rules {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .rule-card { padding: 26px; }
+
+    .rule-card.good { border-top: 3px solid var(--air); }
+    .rule-card.bad { border-top: 3px solid var(--focus); }
+
+    .rule-list {
+      display: grid;
+      gap: 12px;
+      margin-top: 22px;
+    }
+
+    .rule-list li {
+      position: relative;
+      padding-left: 28px;
+      color: #b8b6ae;
+      font-size: 13px;
+    }
+
+    .rule-list li::before {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 18px;
+      color: var(--air);
+      font-family: Bahnschrift, sans-serif;
+      content: "YES";
+      font-size: 9px;
+      font-weight: 700;
+    }
+
+    .bad .rule-list li::before {
+      color: var(--focus);
+      content: "NO";
+    }
+
+    .delivery {
+      display: grid;
+      grid-template-columns: .88fr 1.12fr;
+      gap: 16px;
+    }
+
+    .delivery-card { padding: 28px; }
+
+    .file-map {
+      display: grid;
+      gap: 7px;
+      margin-top: 22px;
+    }
+
+    .file-row {
+      display: grid;
+      grid-template-columns: 118px 1fr;
+      gap: 16px;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: #111210;
+      font-size: 12px;
+    }
+
+    .file-row strong { color: var(--text); font-weight: 600; }
+    .file-row code {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      color: var(--muted);
+      font-family: Consolas, monospace;
+    }
+
+    .checklist {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 22px;
+    }
+
+    .check {
+      min-height: 76px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #111210;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .check b {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      padding-top: 48px;
+      color: var(--quiet);
+      font-size: 12px;
+    }
+
+    @media (max-width: 900px) {
+      .hero {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 52px 42px;
+      }
+      .hero-stage { min-height: 260px; }
+      .hero-icon-wrap { width: 240px; }
+      .grid-3 { grid-template-columns: minmax(0, 1fr); }
+      .direction { min-height: 440px; }
+      .live-board,
+      .anatomy,
+      .delivery { grid-template-columns: 1fr; }
+      .live-stage { min-height: 430px; border-right: 0; border-bottom: 1px solid var(--line); }
+      .mask-grid,
+      .palette { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 680px) {
+      .page {
+        width: min(calc(100% - 28px), var(--page));
+        padding-top: 16px;
+      }
+      .topbar { margin-bottom: 14px; }
+      .brand-lockup span { display: none; }
+      .version { font-size: 10px; letter-spacing: .06em; }
+      .hero {
+        min-height: 0;
+        gap: 30px;
+        padding: 38px 24px 30px;
+        border-radius: 22px;
+      }
+      h1 {
+        font-size: clamp(36px, 10vw, 42px);
+        letter-spacing: -.05em;
+      }
+      .hero-stage { min-height: 240px; }
+      .hero-note { right: -4px; bottom: -4px; width: 152px; }
+      .lede { font-size: 16px; }
+      .section { padding: 50px 0; }
+      .section-head { align-items: start; flex-direction: column; }
+      .section-aside {
+        width: 100%;
+        max-width: 100%;
+        text-align: left;
+      }
+      .grid-2,
+      .grid-3,
+      .grid-4,
+      .rules { grid-template-columns: minmax(0, 1fr); }
+      .icon-stage { min-height: 240px; }
+      .comparison-icon { width: 168px; }
+      .live-board { min-height: auto; }
+      .live-stage { min-height: 360px; }
+      .live-controls { padding: 24px; }
+      .segmented { grid-auto-flow: row; grid-template-columns: repeat(2, 1fr); }
+      .segmented button { min-height: 48px; }
+      .mask-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .mask-card { min-height: 190px; }
+      .mask-card .preview-shell { width: 108px; }
+      .size-card {
+        flex-wrap: wrap;
+        overflow-x: visible;
+      }
+      .palette { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .spec-list li { grid-template-columns: 1fr; gap: 3px; }
+      .checklist { grid-template-columns: 1fr; }
+      footer { flex-direction: column; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到主要内容</a>
+  <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+    <defs>
+      <symbol id="icon-current-focus" viewBox="0 0 160 160">
+        <rect width="160" height="160" fill="#11110f"/>
+        <circle cx="80" cy="80" r="49" fill="none" stroke="#f2f0e9" stroke-width="7" stroke-dasharray="238 70" transform="rotate(-38 80 80)"/>
+        <circle cx="80" cy="80" r="24" fill="none" stroke="#5b5a55" stroke-width="2.5" stroke-dasharray="4 7"/>
+        <circle cx="113" cy="45" r="8" fill="#e44c3b"/>
+      </symbol>
+
+      <symbol id="icon-field-focus" viewBox="0 0 160 160">
+        <rect width="160" height="160" fill="#11110f"/>
+        <path d="M42 111C49 78 72 51 116 43" fill="none" stroke="#f2f0e9" stroke-width="8" stroke-linecap="round"/>
+        <path d="M43 132C55 98 82 74 128 66" fill="none" stroke="#74736d" stroke-width="4.5" stroke-linecap="round"/>
+        <circle cx="107" cy="57" r="8.5" fill="#e44c3b"/>
+      </symbol>
+
+      <symbol id="icon-field-solar" viewBox="0 0 160 160">
+        <rect width="160" height="160" fill="#f1efe7"/>
+        <path d="M42 111C49 78 72 51 116 43" fill="none" stroke="#1d1d1a" stroke-width="8" stroke-linecap="round"/>
+        <path d="M43 132C55 98 82 74 128 66" fill="none" stroke="#aaa69a" stroke-width="4.5" stroke-linecap="round"/>
+        <circle cx="107" cy="57" r="8.5" fill="#f3b63e"/>
+      </symbol>
+
+      <symbol id="icon-field-mono" viewBox="0 0 160 160">
+        <rect width="160" height="160" fill="#dfe6df"/>
+        <path d="M42 111C49 78 72 51 116 43" fill="none" stroke="#24452f" stroke-width="8" stroke-linecap="round"/>
+        <path d="M43 132C55 98 82 74 128 66" fill="none" stroke="#24452f" stroke-width="4.5" stroke-linecap="round"/>
+        <circle cx="107" cy="57" r="8.5" fill="#24452f"/>
+      </symbol>
+
+      <symbol id="icon-aperture" viewBox="0 0 160 160">
+        <rect width="160" height="160" fill="#11110f"/>
+        <path d="M115 47A47 47 0 1 1 44 108" fill="none" stroke="#f2f0e9" stroke-width="8" stroke-linecap="round"/>
+        <path d="M48 116A52 52 0 0 0 75 132" fill="none" stroke="#74736d" stroke-width="4.5" stroke-linecap="round"/>
+        <circle cx="108" cy="54" r="8.5" fill="#e44c3b"/>
+      </symbol>
+
+      <symbol id="icon-horizon" viewBox="0 0 160 160">
+        <rect width="160" height="160" fill="#11110f"/>
+        <path d="M37 104Q80 58 123 104" fill="none" stroke="#f2f0e9" stroke-width="8" stroke-linecap="round"/>
+        <path d="M47 118Q80 86 113 118" fill="none" stroke="#74736d" stroke-width="4.5" stroke-linecap="round"/>
+        <circle cx="80" cy="79" r="13" fill="#f3b63e"/>
+        <circle cx="80" cy="79" r="4" fill="#e44c3b"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <main class="page" id="main-content">
+    <header class="topbar">
+      <div class="brand-lockup">
+        <svg class="brand-mini" viewBox="0 0 160 160" aria-hidden="true"><use href="#icon-field-focus"/></svg>
+        <span>WeatherFocus Design</span>
+      </div>
+      <div class="version data">V1 · 2026-08-31</div>
+    </header>
+
+    <section class="hero">
+      <svg class="contours" viewBox="0 0 1180 420" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M620 438C692 288 782 194 933 160C1037 136 1111 89 1196-18" fill="none" stroke="currentColor"/>
+        <path d="M706 454C760 322 846 234 979 208C1072 190 1145 143 1206 54" fill="none" stroke="currentColor"/>
+        <path d="M800 456C846 358 912 298 1028 270C1118 249 1169 207 1212 148" fill="none" stroke="currentColor"/>
+      </svg>
+      <div>
+        <p class="eyebrow">APP ICON SYSTEM / V1</p>
+        <h1>天气不是图形集合，<br>而是一片正在变化的场。</h1>
+        <p class="lede">应用图标负责让这片场被记住。推荐方向以两条<strong>气象流线</strong>和一个<strong>观测点</strong>建立 WeatherFocus 的核心轮廓。</p>
+      </div>
+      <div class="hero-stage" aria-label="推荐的 WeatherFocus 天气场应用图标">
+        <div class="hero-icon-wrap">
+          <svg class="hero-icon" viewBox="0 0 160 160" role="img" aria-label="天气场图标"><use href="#icon-field-focus"/></svg>
+          <div class="hero-note"><strong>Atmospheric Field</strong>不绑定晴雨，却能容纳每一种天气。</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="diagnosis">
+      <div class="section-head">
+        <div>
+          <span class="section-index data">01 / DIAGNOSIS</span>
+          <h2>从“完成度不错”到“能被认出”</h2>
+        </div>
+        <p class="section-aside">保留现有克制配色和中心留白；替换通用圆环母题，不再让品牌依赖通知点、太阳或准星。</p>
+      </div>
+
+      <div class="grid-2">
+        <article class="card card-pad">
+          <div class="card-kicker"><strong>当前 · Focus Ring</strong><span class="data">GENERIC</span></div>
+          <div class="icon-stage">
+            <svg class="comparison-icon" viewBox="0 0 160 160" role="img" aria-label="当前 Focus 图标"><use href="#icon-current-focus"/></svg>
+          </div>
+          <ul class="problem-list">
+            <li><b>01</b><span>断环首先被读作加载、进度或专注计时。</span></li>
+            <li><b>02</b><span>右上红点靠近边缘，容易被误解为通知角标。</span></li>
+            <li><b>03</b><span>内层虚线在 32–48px 失效，只留下视觉噪点。</span></li>
+          </ul>
+        </article>
+
+        <article class="card card-pad recommend">
+          <div class="card-kicker"><strong>建议 · Atmospheric Field</strong><span class="data">DISTINCTIVE</span></div>
+          <div class="icon-stage">
+            <svg class="comparison-icon" viewBox="0 0 160 160" role="img" aria-label="推荐天气场图标"><use href="#icon-field-focus"/></svg>
+          </div>
+          <p class="card-copy"><strong>保留：</strong>深色底、暖白主形、红色品牌焦点。<br><strong>提升：</strong>把首页右上角动态天气场提炼成长期可积累的品牌符号。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="directions">
+      <div class="section-head">
+        <div>
+          <span class="section-index data">02 / DIRECTIONS</span>
+          <h2>三个方向，只让一个承担品牌风险</h2>
+        </div>
+        <p class="section-aside">A 最独特；B 最安全；C 最直白。WeatherFocus 不缺“天气感”，更缺一个属于自己的天气表达。</p>
+      </div>
+
+      <div class="grid-3">
+        <article class="card card-pad direction recommend">
+          <div class="direction-stage"><svg viewBox="0 0 160 160" aria-hidden="true"><use href="#icon-field-focus"/></svg></div>
+          <span class="tag" style="color:var(--focus);font-size:10px">A / ATMOSPHERIC FIELD</span>
+          <h3>天气场</h3>
+          <p>两条等压/气流线穿过观测点。承接首页动态光场，不局限于晴、雨、夜或 AQI。</p>
+          <div class="direction-meta"><span>品牌识别 / 跨天气</span><span class="score">9.1</span></div>
+        </article>
+
+        <article class="card card-pad direction">
+          <div class="direction-stage"><svg viewBox="0 0 160 160" aria-hidden="true"><use href="#icon-aperture"/></svg></div>
+          <span class="tag" style="color:var(--muted);font-size:10px">B / FOCUS APERTURE</span>
+          <h3>聚焦光圈</h3>
+          <p>保留旧图标的断环记忆，删除微小装饰并把观测点收进结构内部。</p>
+          <div class="direction-meta"><span>迁移成本 / 安全性</span><span class="score">7.4</span></div>
+        </article>
+
+        <article class="card card-pad direction">
+          <div class="direction-stage"><svg viewBox="0 0 160 160" aria-hidden="true"><use href="#icon-horizon"/></svg></div>
+          <span class="tag" style="color:var(--muted);font-size:10px">C / WEATHER HORIZON</span>
+          <h3>天气地平线</h3>
+          <p>天气语义最立即，但与日出、冥想、作息应用接近，也难代表阴雨和空气质量。</p>
+          <div class="direction-meta"><span>理解速度 / 通用性</span><span class="score">7.0</span></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="playground">
+      <div class="section-head">
+        <div>
+          <span class="section-index data">03 / LIVE TEST</span>
+          <h2>主题、遮罩、尺寸一起看</h2>
+        </div>
+        <p class="section-aside">交付前不能只盯着一张 512px 大图。用键盘或点按切换，观察同一个轮廓在真实系统条件下是否仍成立。</p>
+      </div>
+
+      <div class="card live-board">
+        <div class="live-stage">
+          <div class="preview-shell squircle" id="live-shell">
+            <svg class="live-icon" viewBox="0 0 160 160" role="img" aria-label="可切换的天气场图标预览">
+              <use id="live-use" href="#icon-field-focus"/>
+            </svg>
+          </div>
+        </div>
+        <div class="live-controls">
+          <div class="control-group">
+            <span class="control-label">Theme / 主题</span>
+            <div class="segmented" data-control="theme" aria-label="图标主题">
+              <button type="button" aria-pressed="true" data-value="focus">Focus</button>
+              <button type="button" aria-pressed="false" data-value="solar">Solar</button>
+              <button type="button" aria-pressed="false" data-value="mono">Mono</button>
+            </div>
+          </div>
+          <div class="control-group">
+            <span class="control-label">System mask / 系统遮罩</span>
+            <div class="segmented" data-control="mask" aria-label="系统图标遮罩">
+              <button type="button" aria-pressed="false" data-value="circle">Circle</button>
+              <button type="button" aria-pressed="true" data-value="squircle">Squircle</button>
+              <button type="button" aria-pressed="false" data-value="rounded">Rounded</button>
+              <button type="button" aria-pressed="false" data-value="teardrop">Teardrop</button>
+            </div>
+          </div>
+          <div class="control-group">
+            <span class="control-label">Preview size / 预览尺寸</span>
+            <div class="segmented" data-control="size" aria-label="图标预览尺寸">
+              <button type="button" aria-pressed="false" data-value="96">96</button>
+              <button type="button" aria-pressed="true" data-value="72">72</button>
+              <button type="button" aria-pressed="false" data-value="48">48</button>
+              <button type="button" aria-pressed="false" data-value="32">32</button>
+            </div>
+          </div>
+          <div class="live-readout" aria-live="polite">
+            <div class="readout"><span class="data">THEME</span><strong id="theme-readout">Focus</strong></div>
+            <div class="readout"><span class="data">MASK</span><strong id="mask-readout">Squircle</strong></div>
+            <div class="readout"><span class="data">SOURCE</span><strong>108 × 108 dp</strong></div>
+            <div class="readout"><span class="data">CHECK</span><strong id="size-readout">72 px</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="family">
+      <div class="section-head">
+        <div>
+          <span class="section-index data">04 / THEME FAMILY</span>
+          <h2>换主题，不换品牌轮廓</h2>
+        </div>
+        <p class="section-aside">Focus、Solar 与 Android Themed Icon 使用完全相同的路径；颜色只是环境映射，不重新发明一枚图标。</p>
+      </div>
+
+      <div class="grid-3">
+        <article class="card theme-card">
+          <div class="theme-stage"><svg viewBox="0 0 160 160" aria-hidden="true"><use href="#icon-field-focus"/></svg></div>
+          <h3>Focus</h3>
+          <p>夜色底承接主应用；红色观测点保留品牌温度。</p>
+        </article>
+        <article class="card theme-card solar-card">
+          <div class="theme-stage"><svg viewBox="0 0 160 160" aria-hidden="true"><use href="#icon-field-solar"/></svg></div>
+          <h3>Solar</h3>
+          <p>暖纸底与墨色流线，黄色只落在观测点，不画太阳。</p>
+        </article>
+        <article class="card theme-card mono-card">
+          <div class="theme-stage"><svg viewBox="0 0 160 160" aria-hidden="true"><use href="#icon-field-mono"/></svg></div>
+          <h3>Themed / Mono</h3>
+          <p>观测点靠位置与实心形态成立，不依赖红色语义。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="masks">
+      <div class="section-head">
+        <div>
+          <span class="section-index data">05 / SYSTEM MASKS</span>
+          <h2>核心图形不依赖外框</h2>
+        </div>
+        <p class="section-aside">所有关键节点收在视觉安全区内；系统裁切改变背景轮廓，但不改变品牌核心。</p>
+      </div>
+
+      <div class="mask-grid">
+        <div class="mask-card"><div class="preview-shell circle"><svg class="live-icon" viewBox="0 0 160 160"><use href="#icon-field-focus"/></svg></div><span class="micro">Circle</span></div>
+        <div class="mask-card"><div class="preview-shell squircle"><svg class="live-icon" viewBox="0 0 160 160"><use href="#icon-field-focus"/></svg></div><span class="micro">Squircle</span></div>
+        <div class="mask-card"><div class="preview-shell rounded"><svg class="live-icon" viewBox="0 0 160 160"><use href="#icon-field-focus"/></svg></div><span class="micro">Rounded square</span></div>
+        <div class="mask-card"><div class="preview-shell teardrop"><svg class="live-icon" viewBox="0 0 160 160"><use href="#icon-field-focus"/></svg></div><span class="micro">Teardrop</span></div>
+      </div>
+    </section>
+
+    <section class="section" id="sizes">
+      <div class="section-head">
+        <div>
+          <span class="section-index data">06 / SIZE TEST</span>
+          <h2>48px 是判断，不是 512px</h2>
+        </div>
+        <p class="section-aside">主流线在 32px 仍然成形；24px 允许次流线弱化，但不能让观测点变成外置角标。</p>
+      </div>
+
+      <div class="card size-card" aria-label="推荐图标在多个尺寸下的识别测试">
+        <div class="size-item"><div class="size-icon" style="width:96px;height:96px"><svg viewBox="0 0 160 160"><use href="#icon-field-focus"/></svg></div><span>96 PX</span></div>
+        <div class="size-item"><div class="size-icon" style="width:72px;height:72px"><svg viewBox="0 0 160 160"><use href="#icon-field-focus"/></svg></div><span>72 PX</span></div>
+        <div class="size-item"><div class="size-icon" style="width:64px;height:64px"><svg viewBox="0 0 160 160"><use href="#icon-field-focus"/></svg></div><span>64 PX</span></div>
+        <div class="size-item"><div class="size-icon" style="width:48px;height:48px"><svg viewBox="0 0 160 160"><use href="#icon-field-focus"/></svg></div><span>48 PX</span></div>
+        <div class="size-item"><div class="size-icon" style="width:32px;height:32px"><svg viewBox="0 0 160 160"><use href="#icon-field-focus"/></svg></div><span>32 PX</span></div>
+        <div class="size-item"><div class="size-icon" style="width:24px;height:24px"><svg viewBox="0 0 160 160"><use href="#icon-field-focus"/></svg></div><span>24 PX</span></div>
+      </div>
+    </section>
+
+    <section class="section" id="construction">
+      <div class="section-head">
+        <div>
+          <span class="section-index data">07 / CONSTRUCTION</span>
+          <h2>图形构成与光学边界</h2>
+        </div>
+        <p class="section-aside">坐标是开发起点，不是视觉终点。最终 VectorDrawable 仍需在真实启动器中做 1–2dp 光学调整。</p>
+      </div>
+
+      <div class="anatomy">
+        <div class="card anatomy-stage">
+          <svg viewBox="0 0 420 420" role="img" aria-label="天气场图标结构示意">
+            <rect x="52" y="52" width="316" height="316" rx="76" fill="#11110f" stroke="rgba(242,240,233,.18)"/>
+            <rect x="108" y="108" width="204" height="204" rx="4" fill="none" stroke="#78bbd6" stroke-width="1.5" stroke-dasharray="6 7"/>
+            <path d="M136 271C151 205 196 151 285 134" fill="none" stroke="#f2f0e9" stroke-width="16" stroke-linecap="round"/>
+            <path d="M138 313C162 246 216 198 309 182" fill="none" stroke="#74736d" stroke-width="9" stroke-linecap="round"/>
+            <circle cx="267" cy="162" r="17" fill="#e44c3b"/>
+            <path d="M267 106V139M267 185V219M211 162H244M290 162H323" stroke="#e44c3b" stroke-width="1.5" stroke-dasharray="4 4"/>
+            <text x="267" y="92" text-anchor="middle" fill="#e44c3b" font-family="Bahnschrift, sans-serif" font-size="12">OBSERVATION POINT · Ø10</text>
+            <text x="109" y="337" fill="#78bbd6" font-family="Bahnschrift, sans-serif" font-size="12">SAFE ZONE · 28—86</text>
+            <text x="140" y="243" fill="#f2f0e9" font-family="Bahnschrift, sans-serif" font-size="12">5.0</text>
+            <text x="182" y="305" fill="#9a9992" font-family="Bahnschrift, sans-serif" font-size="12">3.0</text>
+          </svg>
+        </div>
+        <article class="card spec-panel">
+          <span class="tag" style="color:var(--focus);font-size:10px">ADAPTIVE ICON / 108 × 108</span>
+          <h3 style="margin:10px 0 0;font-size:24px;letter-spacing:-.035em">天气场母版参数</h3>
+          <ul class="spec-list">
+            <li><strong>视觉安全区</strong><span>核心限制在 28–86，重要端点不碰系统遮罩边缘。</span></li>
+            <li><strong>主流线</strong><span>4.8–5.4dp，圆端点；负责 32px 以下的主要识别。</span></li>
+            <li><strong>次流线</strong><span>2.8–3.4dp，允许在极小尺寸弱化，但不可碎裂。</span></li>
+            <li><strong>观测点</strong><span>直径 9–11dp，位于曲线内部，不贴右上角。</span></li>
+            <li><strong>透明度</strong><span>结构性信息不低于 35%；Mono 不依赖透明度分层。</span></li>
+            <li><strong>留白</strong><span>视觉重量略偏右上，与首页天气场方向保持一致。</span></li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="color">
+      <div class="section-head">
+        <div>
+          <span class="section-index data">08 / COLOR</span>
+          <h2>颜色是天气的温度，不是装饰</h2>
+        </div>
+        <p class="section-aside">应用图标只固定 Focus 与 Solar 的品牌映射；雨、空气等语义色属于产品天气场，不塞进启动图标。</p>
+      </div>
+
+      <div class="palette">
+        <div class="swatch"><div class="swatch-color" style="background:#11110f"></div><div class="swatch-copy"><strong>Night Ground</strong><span>#11110F</span></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#f2f0e9"></div><div class="swatch-copy"><strong>Focus Bone</strong><span>#F2F0E9</span></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#e44c3b"></div><div class="swatch-copy"><strong>Observation</strong><span>#E44C3B</span></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#f3b63e"></div><div class="swatch-copy"><strong>Solar Point</strong><span>#F3B63E</span></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#78bbd6"></div><div class="swatch-copy"><strong>Rain Field</strong><span>#78BBD6</span></div></div>
+        <div class="swatch"><div class="swatch-color" style="background:#72b98a"></div><div class="swatch-copy"><strong>Clean Air</strong><span>#72B98A</span></div></div>
+      </div>
+    </section>
+
+    <section class="section" id="rules">
+      <div class="section-head">
+        <div>
+          <span class="section-index data">09 / RULES</span>
+          <h2>保持与禁止</h2>
+        </div>
+        <p class="section-aside">品牌图标应比天气插图更稳定：不随当前天气换图，也不因主题切换改变核心结构。</p>
+      </div>
+
+      <div class="rules">
+        <article class="card rule-card good">
+          <h3>应该保持</h3>
+          <p>同一个天气场轮廓，通过颜色与系统背景适配环境。</p>
+          <ul class="rule-list">
+            <li>Focus、Solar、Mono 使用相同路径比例。</li>
+            <li>观测点始终嵌在流线结构内部。</li>
+            <li>32–48px 优先于大图中的微小精致感。</li>
+            <li>系统遮罩只裁背景，不裁核心端点。</li>
+            <li>图标动效若后续增加，仅用于启动过渡且可关闭。</li>
+          </ul>
+        </article>
+        <article class="card rule-card bad">
+          <h3>明确禁止</h3>
+          <p>避免重新退回“常见天气 App 图标”或引发系统语义误读。</p>
+          <ul class="rule-list">
+            <li>不把红点放回右上角作为装饰。</li>
+            <li>不增加细虚线、微刻度或低对比纹理。</li>
+            <li>不为 Mono 另画十字准星或定位符号。</li>
+            <li>不依赖太阳、云、雨滴才能读成天气。</li>
+            <li>不使用多色渐变填充破坏小尺寸轮廓。</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="delivery">
+      <div class="section-head">
+        <div>
+          <span class="section-index data">10 / ANDROID DELIVERY</span>
+          <h2>开发交付与验收</h2>
+        </div>
+        <p class="section-aside">本文件是设计方向板，不直接替换生产资源。确认 A 方向后，再制作路径细化稿并授权进入 modernApp。</p>
+      </div>
+
+      <div class="delivery">
+        <article class="card delivery-card">
+          <span class="tag" style="color:var(--focus);font-size:10px">RESOURCE MAP</span>
+          <h3 style="margin:10px 0 0;font-size:22px">建议资源映射</h3>
+          <div class="file-map">
+            <div class="file-row"><strong>Focus 前景</strong><code>ic_launcher_focus_foreground.xml</code></div>
+            <div class="file-row"><strong>Solar 前景</strong><code>ic_launcher_solar_foreground.xml</code></div>
+            <div class="file-row"><strong>Mono 前景</strong><code>ic_launcher_mono_foreground.xml</code></div>
+            <div class="file-row"><strong>Adaptive</strong><code>mipmap-anydpi-v26 / foreground + background + monochrome</code></div>
+          </div>
+        </article>
+
+        <article class="card delivery-card">
+          <span class="tag" style="color:var(--air);font-size:10px">ACCEPTANCE</span>
+          <h3 style="margin:10px 0 0;font-size:22px">进入生产前必须通过</h3>
+          <div class="checklist">
+            <div class="check"><b>尺寸盲看</b>24 / 32 / 48 / 72 / 96px 并排，48px 为主判断。</div>
+            <div class="check"><b>四种遮罩</b>Circle、Squircle、Rounded、Teardrop 无关键裁切。</div>
+            <div class="check"><b>主题一致</b>彩色与系统单色放在一起能认作同一品牌。</div>
+            <div class="check"><b>语义排除</b>不再首先读成加载、录制、准星、定位或通知。</div>
+            <div class="check"><b>真实桌面</b>Pixel Launcher 与三星 One UI 各检查一次光学重量。</div>
+            <div class="check"><b>可访问性</b>图标不承担文字信息；名称由系统应用标签完整提供。</div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <footer>
+      <span>WeatherFocus · Icon System · v1</span>
+      <span>依据 ui-ux-pro-max × frontend-design · 2026-08-31</span>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      const shell = document.getElementById("live-shell");
+      const use = document.getElementById("live-use");
+      const readouts = {
+        theme: document.getElementById("theme-readout"),
+        mask: document.getElementById("mask-readout"),
+        size: document.getElementById("size-readout")
+      };
+      const state = { theme: "focus", mask: "squircle", size: "72" };
+      const labels = {
+        focus: "Focus",
+        solar: "Solar",
+        mono: "Mono",
+        circle: "Circle",
+        squircle: "Squircle",
+        rounded: "Rounded",
+        teardrop: "Teardrop"
+      };
+      const displayScales = { "96": 1, "72": .867, "48": .664, "32": .517 };
+
+      function render() {
+        use.setAttribute("href", `#icon-field-${state.theme}`);
+        shell.className = `preview-shell ${state.mask}`;
+        shell.style.setProperty("--preview-scale", displayScales[state.size]);
+        readouts.theme.textContent = labels[state.theme];
+        readouts.mask.textContent = labels[state.mask];
+        readouts.size.textContent = `${state.size} px`;
+      }
+
+      document.querySelectorAll(".segmented").forEach(group => {
+        group.addEventListener("click", event => {
+          const button = event.target.closest("button");
+          if (!button) return;
+          const key = group.dataset.control;
+          state[key] = button.dataset.value;
+          group.querySelectorAll("button").forEach(item => {
+            item.setAttribute("aria-pressed", String(item === button));
+          });
+          render();
+        });
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
